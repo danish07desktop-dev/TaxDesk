@@ -1,0 +1,325 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-alabaster: #f6f5f0;
+  --color-alabaster-dark: #eceae1;
+  --color-obsidian: #0b131e;
+  --color-obsidian-soft: #111c2b;
+  --color-emerald-deep: #0f5132;
+  --color-emerald-hover: #0b3f27;
+  --color-emerald-bright: #16a34a;
+  --color-amber-warm: #b45309;
+  --color-ink: #0b131e;
+  --color-ink-muted: #475569;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #f6f5f0;
+    color: #0b131e;
+  }
+
+  body {
+    background-color: #f6f5f0;
+    background-image:
+      radial-gradient(rgba(11, 19, 30, 0.045) 0.75px, transparent 0.75px);
+    background-size: 20px 20px;
+    color: #0b131e;
+    overflow-x: hidden;
+  }
+
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    opacity: 0.5;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.025em;
+}
+
+.font-ledger {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@layer components {
+  /* Elevated Surface Card */
+  .surface-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 12px 32px -12px rgba(15, 23, 42, 0.08);
+  }
+
+  .surface-card-soft {
+    background-color: #fbfaf7;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+  }
+
+  /* Obsidian Dark Contrast Surface with subtle radial emerald glow */
+  .obsidian-panel {
+    background-color: #0b131e;
+    background-image:
+      radial-gradient(62% 70% at 80% 15%, rgba(15, 81, 50, 0.42) 0%, rgba(15, 81, 50, 0) 68%),
+      radial-gradient(48% 55% at 15% 90%, rgba(180, 83, 9, 0.14) 0%, rgba(180, 83, 9, 0) 65%);
+  }
+
+  /* Form Input Utility Classes */
+  .td-label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.015em;
+    color: #475569;
+    margin-bottom: 0.3rem;
+  }
+
+  .td-input {
+    width: 100%;
+    border-radius: 0.55rem;
+    border: 1px solid rgba(15, 23, 42, 0.13);
+    background-color: #ffffff;
+    padding: 0.52rem 0.72rem;
+    font-size: 0.83rem;
+    line-height: 1.35;
+    color: #0b131e;
+    transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  }
+
+  .td-input::placeholder {
+    color: #94a3b8;
+  }
+
+  .td-input:hover {
+    border-color: rgba(15, 23, 42, 0.25);
+  }
+
+  .td-input:focus {
+    outline: none;
+    border-color: #0f5132;
+    box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.12);
+  }
+
+  .td-input-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums lining-nums;
+    font-size: 0.79rem;
+  }
+}
+
+/* Tactile Buttons */
+.btn-press {
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease;
+}
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+/* Realistic A4 Sheet Paper Elevation */
+.a4-paper {
+  background: #ffffff;
+  width: 100%;
+  max-width: 794px;
+  min-height: 1056px;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow:
+    0 1px 1px rgba(15, 23, 42, 0.04),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    0 20px 44px -18px rgba(11, 19, 30, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+/* Custom Range Slider */
+input[type="range"].td-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #e5e2d9;
+  outline: none;
+}
+
+input[type="range"].td-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #0f5132;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(11, 19, 30, 0.3);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+input[type="range"].td-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type="range"].td-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #0f5132;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(11, 19, 30, 0.3);
+  cursor: pointer;
+}
+
+/* Subtle Custom Scrollbars */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.16);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.28);
+}
+
+/* Route & Micro-interaction Animations */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes toastPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-in {
+  animation: fadeSlideIn 200ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-drawer-in {
+  animation: drawerSlideIn 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-toast-pop {
+  animation: toastPop 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Strict Single-Page A4 Print Isolation */
+@page {
+  size: A4 portrait;
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-container {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    background: #ffffff !important;
+    position: static !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .a4-paper {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 278mm !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    border: none !important;
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 6mm 7mm !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  table,
+  tr,
+  td,
+  th {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}

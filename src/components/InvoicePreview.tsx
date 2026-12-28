@@ -1,0 +1,994 @@
+import { CheckCircle2, Globe2 } from 'lucide-react';
+import { getStateCode } from '../data/indiaTaxData';
+import type { InvoiceData, InvoiceStatus, InvoiceTemplate, InvoiceTotals } from '../types/invoice';
+import {
+  amountToIndianWords,
+  buildUpiUri,
+  formatCurrency,
+  formatDisplayDate,
+  formatIndianNumber,
+} from '../utils/formatters';
+import { UpiQrCode } from './UpiQrCode';
+
+interface InvoicePreviewProps {
+  invoice: InvoiceData;
+  totals: InvoiceTotals;
+  templateOverride?: InvoiceTemplate;
+}
+
+const STATUS_STAMP: Record<InvoiceStatus, { label: string; className: string } | null> = {
+  draft: null,
+  sent: { label: 'SENT', className: 'border-slate-400 text-slate-600' },
+  paid: { label: 'PAID', className: 'border-[#16A34A] text-[#16A34A]' },
+  overdue: { label: 'OVERDUE', className: 'border-[#B45309] text-[#B45309]' },
+};
+
+export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePreviewProps) {
+  const { sender, client, meta } = invoice;
+  const template: InvoiceTemplate = templateOverride || invoice.template || 'classic';
+  const status: InvoiceStatus = invoice.status || 'draft';
+  const stamp = STATUS_STAMP[status];
+  const currency = meta.currency;
+  const senderStateCode = getStateCode(sender.state);
+  const clientStateCode = getStateCode(client.state);
+
+  const showUpiQr =
+    currency === 'INR' && sender.upiId.trim().length > 0 && totals.netPayable > 0;
+
+  const upiUri = showUpiQr
+    ? buildUpiUri(sender.upiId, sender.businessName, totals.netPayable, meta.invoiceNumber)
+    : '';
+
+  const tdsSectionLabel =
+    invoice.tds.section === '194J'
+      ? 'u/s 194J'
+      : invoice.tds.section === '194C-ind' || invoice.tds.section === '194C-comp'
+        ? 'u/s 194C'
+        : 'TDS';
+
+  const netPayableWords = amountToIndianWords(totals.netPayable, currency);
+
+  const supplyModeLabel =
+    totals.taxMode === 'export'
+      ? 'Export · 0% GST (LUT)'
+      : totals.taxMode === 'intra'
+        ? 'Intra-State (CGST + SGST)'
+        : 'Inter-State (IGST)';
+
+  // ========================
+  // TEMPLATE 3: CA TAX SHEET
+  // ========================
+  if (template === 'ca-sheet') {
+    return (
+      <article
+        id="invoice-print-area"
+        className="a4-paper mx-auto p-6 sm:p-7 text-[#0B131E] text-[10.5px]"
+        aria-label="Live A4 Invoice Preview — CA Tax Sheet"
+      >
+        <div className="space-y-0">
+          {/* Outer boxed title */}
+          <div className="border border-[#0B131E]">
+            <div className="flex items-center justify-between border-b border-[#0B131E] bg-[#0B131E] px-4 py-2 text-white">
+              <div className="font-ledger text-[10px] font-bold uppercase tracking-[0.2em]">
+                {totals.taxMode === 'export' ? 'Export Tax Invoice (Under LUT)' : 'Tax Invoice'}
+              </div>
+              <div className="font-ledger text-[9.5px] text-slate-300">
+                ORIGINAL FOR RECIPIENT
+              </div>
+            </div>
+
+            {/* Seller & Invoice Meta Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 divide-y sm:divide-y-0 sm:divide-x divide-[#0B131E]">
+              <div className="sm:col-span-7 p-3.5 flex items-start gap-3">
+                {sender.logoBase64 && (
+                  <img
+                    src={sender.logoBase64}
+                    alt={sender.businessName || 'Logo'}
+                    className="h-12 w-12 shrink-0 object-contain border border-slate-200 p-0.5 bg-white"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="text-[8.5px] font-ledger uppercase tracking-wider text-slate-500">
+                    Supplier / Service Provider
+                  </div>
+                  <h2 className="mt-0.5 text-sm font-bold text-[#0B131E]">
+                    {sender.businessName || 'Your Business Name'}
+                  </h2>
+                  {sender.address && (
+                    <p className="mt-0.5 text-[10px] text-slate-600 whitespace-pre-line leading-snug">
+                      {sender.address}
+                    </p>
+                  )}
+                  <div className="mt-1.5 font-ledger text-[9.5px] space-y-0.5 text-[#0B131E]">
+                    <div>GSTIN: <strong>{sender.gstin || 'Unregistered'}</strong> &nbsp;|&nbsp; PAN: <strong>{sender.pan || '—'}</strong></div>
+                    <div>State: {sender.state || '—'} {senderStateCode ? `(Code: ${senderStateCode})` : ''}</div>
+                    {(sender.email || sender.phone) && (
+                      <div className="text-slate-600">{[sender.email, sender.phone].filter(Boolean).join(' · ')}</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="sm:col-span-5 grid grid-cols-2 divide-x divide-y divide-slate-300 font-ledger text-[9.5px]">
+                <div className="p-2.5">
+                  <div className="text-[8px] uppercase text-slate-500 font-sans font-semibold">Invoice No.</div>
+                  <div className="mt-0.5 font-bold text-[#0F5132]">{meta.invoiceNumber || 'TXD-2026-001'}</div>
+                </div>
+                <div className="p-2.5">
+                  <div className="text-[8px] uppercase text-slate-500 font-sans font-semibold">Invoice Date</div>
+                  <div className="mt-0.5 font-semibold">{formatDisplayDate(meta.invoiceDate)}</div>
+                </div>
+                <div className="p-2.5">
+                  <div className="text-[8px] uppercase text-slate-500 font-sans font-semibold">Due Date</div>
+                  <div className="mt-0.5 font-semibold">{formatDisplayDate(meta.dueDate)}</div>
+                </div>
+                <div className="p-2.5">
+                  <div className="text-[8px] uppercase text-slate-500 font-sans font-semibold">Terms</div>
+                  <div className="mt-0.5 font-sans font-medium text-slate-800 truncate">{meta.paymentTerms || 'Due on Receipt'}</div>
+                </div>
+                <div className="p-2.5 col-span-2 flex items-center justify-between">
+                  <div>
+                    <div className="text-[8px] uppercase text-slate-500 font-sans font-semibold">Place of Supply</div>
+                    <div className="mt-0.5 font-sans font-semibold">
+                      {totals.taxMode === 'export'
+                        ? client.countryName || 'Outside India'
+                        : client.state
+                          ? `${client.state} (${clientStateCode || '—'})`
+                          : '—'}
+                    </div>
+                  </div>
+                  {stamp && (
+                    <span className={`rounded border px-1.5 py-0.5 font-ledger text-[8px] font-bold tracking-widest ${stamp.className}`}>
+                      {stamp.label}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Bill To Box */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 border-t border-[#0B131E] divide-y sm:divide-y-0 sm:divide-x divide-[#0B131E]">
+              <div className="sm:col-span-7 p-3.5">
+                <div className="text-[8.5px] font-ledger uppercase tracking-wider text-slate-500">
+                  Details of Receiver (Billed To)
+                </div>
+                <div className="mt-0.5 text-xs font-bold text-[#0B131E]">
+                  {client.company || client.name || 'Client Name'}
+                </div>
+                {client.company && client.name && (
+                  <div className="text-[10px] text-slate-700">Attn: {client.name}</div>
+                )}
+                {client.address && (
+                  <p className="mt-0.5 text-[10px] text-slate-600 whitespace-pre-line leading-snug">
+                    {client.address}
+                  </p>
+                )}
+                <div className="mt-1 font-ledger text-[9.5px]">
+                  {client.country === 'Outside India' ? 'Tax ID' : 'GSTIN'}: <strong>{client.gstin || 'Unregistered / N/A'}</strong> &nbsp;|&nbsp; Country: {client.country === 'Outside India' ? client.countryName || 'Outside India' : 'India'}
+                </div>
+              </div>
+              <div className="sm:col-span-5 p-3.5 flex flex-col justify-center">
+                <div className="text-[8.5px] font-ledger uppercase tracking-wider text-slate-500">
+                  Tax Classification
+                </div>
+                <div className="mt-1 font-semibold text-[#0F5132] text-[10.5px]">
+                  {supplyModeLabel}
+                </div>
+                <div className="mt-0.5 font-ledger text-[9px] text-slate-500">
+                  Reverse Charge: No &nbsp;|&nbsp; Currency: {currency}
+                </div>
+                {totals.taxMode === 'export' && (
+                  <div className="mt-1 font-ledger text-[9px] text-[#B45309] font-semibold">
+                    LUT ARN: {meta.lutNumber || 'Filed under RFD-11'}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Items Grid */}
+            <table className="w-full border-collapse border-t border-[#0B131E]">
+              <thead>
+                <tr className="border-b border-[#0B131E] bg-slate-100 text-[9px] font-ledger uppercase tracking-wider text-[#0B131E]">
+                  <th className="py-2 px-2 border-r border-slate-300 w-7 text-center">#</th>
+                  <th className="py-2 px-2.5 border-r border-slate-300 text-left">Description of Services</th>
+                  <th className="py-2 px-2 border-r border-slate-300 w-18 text-center">HSN/SAC</th>
+                  <th className="py-2 px-2 border-r border-slate-300 w-12 text-right">Qty</th>
+                  <th className="py-2 px-2 border-r border-slate-300 w-20 text-right">Rate</th>
+                  <th className="py-2 px-2 border-r border-slate-300 w-14 text-right">GST%</th>
+                  <th className="py-2 px-2.5 text-right w-24">Taxable Val.</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-300">
+                {totals.lineItems.map((item, idx) => (
+                  <tr key={item.id}>
+                    <td className="py-2 px-2 border-r border-slate-300 text-center font-ledger text-[9.5px] text-slate-500 align-top">
+                      {idx + 1}
+                    </td>
+                    <td className="py-2 px-2.5 border-r border-slate-300 align-top font-medium text-[#0B131E]">
+                      {item.description || <span className="italic text-slate-400">Service item</span>}
+                    </td>
+                    <td className="py-2 px-2 border-r border-slate-300 text-center font-ledger text-[9.5px] align-top">
+                      {item.hsnSac || '—'}
+                    </td>
+                    <td className="py-2 px-2 border-r border-slate-300 text-right font-ledger align-top">
+                      {formatIndianNumber(item.quantity, Number.isInteger(item.quantity) ? 0 : 2)}
+                    </td>
+                    <td className="py-2 px-2 border-r border-slate-300 text-right font-ledger align-top">
+                      {formatIndianNumber(item.rate)}
+                    </td>
+                    <td className="py-2 px-2 border-r border-slate-300 text-right font-ledger align-top">
+                      {item.effectiveGstRate}%
+                    </td>
+                    <td className="py-2 px-2.5 text-right font-ledger font-semibold align-top">
+                      {formatIndianNumber(item.taxableAmount)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {/* Summary & Totals Split */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 border-t border-[#0B131E] divide-y sm:divide-y-0 sm:divide-x divide-[#0B131E]">
+              <div className="sm:col-span-7 p-3.5 space-y-2.5">
+                <div>
+                  <div className="font-ledger text-[8.5px] uppercase tracking-wider text-slate-500">
+                    Net Payable Amount (in Words)
+                  </div>
+                  <div className="mt-0.5 font-semibold text-[#0B131E] text-[10.5px]">
+                    {netPayableWords}
+                  </div>
+                </div>
+
+                {/* Statutory HSN/SAC Summary Table */}
+                {totals.slabBreakdown.length > 0 && (
+                  <table className="w-full border border-slate-300 text-[9px] font-ledger">
+                    <thead>
+                      <tr className="bg-slate-100 border-b border-slate-300 text-slate-700">
+                        <th className="py-1 px-1.5 text-left border-r border-slate-300">Rate</th>
+                        <th className="py-1 px-1.5 text-right border-r border-slate-300">Taxable</th>
+                        {totals.taxMode === 'intra' ? (
+                          <>
+                            <th className="py-1 px-1.5 text-right border-r border-slate-300">CGST</th>
+                            <th className="py-1 px-1.5 text-right">SGST</th>
+                          </>
+                        ) : (
+                          <th className="py-1 px-1.5 text-right">IGST</th>
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {totals.slabBreakdown.map((slab) => (
+                        <tr key={slab.rate}>
+                          <td className="py-1 px-1.5 border-r border-slate-200 font-semibold">{slab.rate}%</td>
+                          <td className="py-1 px-1.5 border-r border-slate-200 text-right">{formatIndianNumber(slab.taxableAmount)}</td>
+                          {totals.taxMode === 'intra' ? (
+                            <>
+                              <td className="py-1 px-1.5 border-r border-slate-200 text-right">{formatIndianNumber(slab.cgstAmount)}</td>
+                              <td className="py-1 px-1.5 text-right">{formatIndianNumber(slab.sgstAmount)}</td>
+                            </>
+                          ) : (
+                            <td className="py-1 px-1.5 text-right">{formatIndianNumber(slab.igstAmount)}</td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              <div className="sm:col-span-5 divide-y divide-slate-300 text-[10px]">
+                <div className="flex justify-between px-3 py-1.5">
+                  <span className="text-slate-600">Taxable Subtotal</span>
+                  <span className="font-ledger font-semibold">{formatCurrency(totals.subtotal, currency)}</span>
+                </div>
+                {totals.taxMode === 'intra' ? (
+                  <>
+                    <div className="flex justify-between px-3 py-1.5">
+                      <span className="text-slate-600">Add: CGST</span>
+                      <span className="font-ledger">{formatCurrency(totals.totalCgst, currency)}</span>
+                    </div>
+                    <div className="flex justify-between px-3 py-1.5">
+                      <span className="text-slate-600">Add: SGST</span>
+                      <span className="font-ledger">{formatCurrency(totals.totalSgst, currency)}</span>
+                    </div>
+                  </>
+                ) : totals.taxMode === 'inter' ? (
+                  <div className="flex justify-between px-3 py-1.5">
+                    <span className="text-slate-600">Add: IGST</span>
+                    <span className="font-ledger">{formatCurrency(totals.totalIgst, currency)}</span>
+                  </div>
+                ) : (
+                  <div className="flex justify-between px-3 py-1.5">
+                    <span className="text-[#B45309]">Export LUT (0%)</span>
+                    <span className="font-ledger text-[#B45309]">{formatCurrency(0, currency)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between px-3 py-1.5 bg-slate-50 font-semibold">
+                  <span>Total Invoice Value</span>
+                  <span className="font-ledger">{formatCurrency(totals.invoiceTotal, currency)}</span>
+                </div>
+                {invoice.tds.enabled && totals.tdsAmount > 0 && (
+                  <div className="flex justify-between px-3 py-1.5 text-[#B45309] font-medium">
+                    <span>Less: TDS {totals.tdsRate}% ({tdsSectionLabel})</span>
+                    <span className="font-ledger">-{formatCurrency(totals.tdsAmount, currency)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center px-3 py-2.5 bg-[#0F5132] text-white">
+                  <span className="font-ledger text-[9px] uppercase tracking-wider font-semibold">Net Payable</span>
+                  <span className="font-ledger text-sm font-bold">{formatCurrency(totals.netPayable, currency)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Bank / UPI QR & Signatory */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 border-t border-[#0B131E] divide-y sm:divide-y-0 sm:divide-x divide-[#0B131E]">
+              <div className="sm:col-span-7 p-3 flex items-start gap-3">
+                {showUpiQr && <UpiQrCode upiUri={upiUri} upiId={sender.upiId} size={74} compact />}
+                <div className="min-w-0 space-y-1 text-[9.5px]">
+                  <div className="font-ledger text-[8.5px] uppercase tracking-wider text-slate-500">
+                    Bank &amp; Settlement Details
+                  </div>
+                  {showUpiQr && (
+                    <div className="font-ledger text-[#0F5132] font-semibold">UPI: {sender.upiId}</div>
+                  )}
+                  {sender.bankDetails.trim() && (
+                    <div className="font-ledger text-[9px] text-slate-700 whitespace-pre-line leading-snug">
+                      {sender.bankDetails}
+                    </div>
+                  )}
+                  {meta.notes.trim() && (
+                    <div className="text-[9px] text-slate-500 leading-snug pt-0.5">{meta.notes}</div>
+                  )}
+                </div>
+              </div>
+
+              <div className="sm:col-span-5 p-3 flex flex-col justify-between text-right">
+                <div className="font-ledger text-[8.5px] text-slate-500">
+                  For {sender.businessName || 'Authorized Signatory'}
+                </div>
+                <div className="mt-8 border-t border-dashed border-slate-400 pt-1 text-[9px] font-semibold text-[#0B131E]">
+                  Authorised Signatory
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 flex items-center justify-between font-ledger text-[8.5px] text-slate-400">
+          <span>Made with TaxDesk · CA Tax Sheet Template</span>
+          <span>Computer-generated GST invoice</span>
+        </div>
+      </article>
+    );
+  }
+
+  // ==========================
+  // TEMPLATE 2: MINIMAL STUDIO
+  // ==========================
+  if (template === 'minimal') {
+    return (
+      <article
+        id="invoice-print-area"
+        className="a4-paper mx-auto p-7 sm:p-10 text-[#0B131E]"
+        aria-label="Live A4 Invoice Preview — Minimal Studio"
+      >
+        <div className="space-y-7">
+          {/* Clean Header */}
+          <div className="flex items-start justify-between gap-6">
+            <div className="flex items-start gap-3.5 min-w-0">
+              {sender.logoBase64 && (
+                <img
+                  src={sender.logoBase64}
+                  alt={sender.businessName || 'Logo'}
+                  className="h-11 w-11 shrink-0 object-contain rounded"
+                />
+              )}
+              <div>
+                <h2 className="font-editorial text-2xl font-medium tracking-tight text-[#0B131E] leading-none">
+                  {sender.businessName || 'Your Studio'}
+                </h2>
+                <div className="mt-2 font-ledger text-[10px] text-slate-500 space-y-0.5">
+                  {sender.email && <div>{sender.email}</div>}
+                  {sender.gstin && <div>GSTIN {sender.gstin}</div>}
+                  {sender.pan && <div>PAN {sender.pan}</div>}
+                </div>
+              </div>
+            </div>
+
+            <div className="text-right shrink-0">
+              <div className="font-ledger text-[10px] uppercase tracking-[0.22em] text-slate-400">
+                {totals.taxMode === 'export' ? 'Export Invoice' : 'Invoice'}
+              </div>
+              <div className="mt-1 font-ledger text-lg font-semibold text-[#0B131E]">
+                {meta.invoiceNumber || 'TXD-2026-001'}
+              </div>
+              {stamp && (
+                <span className={`mt-1.5 inline-block rounded-full border px-2 py-0.5 font-ledger text-[8.5px] font-bold tracking-widest ${stamp.className}`}>
+                  {stamp.label}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Minimal Meta Row */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-y border-slate-200 py-4 text-[11px]">
+            <div>
+              <div className="font-ledger text-[9px] uppercase tracking-wider text-slate-400">Billed To</div>
+              <div className="mt-1 font-semibold text-[#0B131E]">{client.company || client.name || 'Client'}</div>
+              {client.gstin && <div className="font-ledger text-[9.5px] text-slate-500 mt-0.5">{client.gstin}</div>}
+            </div>
+            <div>
+              <div className="font-ledger text-[9px] uppercase tracking-wider text-slate-400">Issued</div>
+              <div className="mt-1 font-ledger font-medium">{formatDisplayDate(meta.invoiceDate)}</div>
+            </div>
+            <div>
+              <div className="font-ledger text-[9px] uppercase tracking-wider text-slate-400">Due Date</div>
+              <div className="mt-1 font-ledger font-medium">{formatDisplayDate(meta.dueDate)}</div>
+            </div>
+            <div className="sm:text-right">
+              <div className="font-ledger text-[9px] uppercase tracking-wider text-slate-400">Amount Due</div>
+              <div className="mt-1 font-ledger text-base font-bold text-[#0F5132]">
+                {formatCurrency(totals.netPayable, currency)}
+              </div>
+            </div>
+          </div>
+
+          {/* Export Banner */}
+          {totals.taxMode === 'export' && (
+            <div className="text-[10.5px] text-[#B45309] font-medium border-l-2 border-[#B45309] pl-3">
+              Zero-rated export of services under LUT {meta.lutNumber ? `(${meta.lutNumber})` : ''} without payment of IGST.
+            </div>
+          )}
+
+          {/* Hairline Items Table */}
+          <table className="w-full border-collapse">
+            <thead>
+              <tr className="border-b border-slate-300 font-ledger text-[9.5px] uppercase tracking-wider text-slate-400">
+                <th className="py-2.5 text-left font-medium">Description</th>
+                <th className="py-2.5 text-center w-20 font-medium">SAC</th>
+                <th className="py-2.5 text-right w-14 font-medium">Qty</th>
+                <th className="py-2.5 text-right w-24 font-medium">Rate</th>
+                <th className="py-2.5 text-right w-28 font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-[11.5px]">
+              {totals.lineItems.map((item) => (
+                <tr key={item.id}>
+                  <td className="py-3.5 pr-3 align-top">
+                    <div className="font-medium text-[#0B131E]">
+                      {item.description || <span className="italic text-slate-400">Service description</span>}
+                    </div>
+                    <div className="font-ledger text-[9px] text-slate-400 mt-0.5">
+                      GST {item.effectiveGstRate}%
+                    </div>
+                  </td>
+                  <td className="py-3.5 text-center font-ledger text-[10px] text-slate-500 align-top">
+                    {item.hsnSac || '—'}
+                  </td>
+                  <td className="py-3.5 text-right font-ledger text-slate-600 align-top">
+                    {formatIndianNumber(item.quantity, Number.isInteger(item.quantity) ? 0 : 2)}
+                  </td>
+                  <td className="py-3.5 text-right font-ledger text-slate-600 align-top">
+                    {formatIndianNumber(item.rate)}
+                  </td>
+                  <td className="py-3.5 text-right font-ledger font-semibold text-[#0B131E] align-top">
+                    {formatIndianNumber(item.taxableAmount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {/* Bottom Split */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-8 pt-2 items-start border-t border-slate-200">
+            <div className="sm:col-span-7 space-y-4">
+              <div>
+                <div className="font-ledger text-[9px] uppercase tracking-wider text-slate-400">In Words</div>
+                <p className="mt-1 text-[11px] font-medium text-slate-800">{netPayableWords}</p>
+              </div>
+              {(showUpiQr || sender.bankDetails.trim()) && (
+                <div className="flex items-start gap-3.5">
+                  {showUpiQr && <UpiQrCode upiUri={upiUri} upiId={sender.upiId} size={78} compact />}
+                  <div className="space-y-1 text-[10.5px]">
+                    {showUpiQr && (
+                      <div className="font-ledger text-[#0F5132] font-semibold">UPI: {sender.upiId}</div>
+                    )}
+                    {sender.bankDetails.trim() && (
+                      <div className="font-ledger text-[9.5px] text-slate-500 whitespace-pre-line leading-relaxed">
+                        {sender.bankDetails}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              {meta.notes.trim() && (
+                <p className="text-[10.5px] text-slate-500 leading-relaxed">{meta.notes}</p>
+              )}
+            </div>
+
+            <div className="sm:col-span-5 space-y-2 text-[11.5px]">
+              <div className="flex justify-between text-slate-600">
+                <span>Subtotal</span>
+                <span className="font-ledger font-medium text-[#0B131E]">{formatCurrency(totals.subtotal, currency)}</span>
+              </div>
+              {totals.taxMode === 'intra' ? (
+                <>
+                  <div className="flex justify-between text-slate-500">
+                    <span>CGST</span>
+                    <span className="font-ledger">{formatCurrency(totals.totalCgst, currency)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500">
+                    <span>SGST</span>
+                    <span className="font-ledger">{formatCurrency(totals.totalSgst, currency)}</span>
+                  </div>
+                </>
+              ) : totals.taxMode === 'inter' ? (
+                <div className="flex justify-between text-slate-500">
+                  <span>IGST</span>
+                  <span className="font-ledger">{formatCurrency(totals.totalIgst, currency)}</span>
+                </div>
+              ) : (
+                <div className="flex justify-between text-[#B45309]">
+                  <span>Export LUT (0%)</span>
+                  <span className="font-ledger">{formatCurrency(0, currency)}</span>
+                </div>
+              )}
+              <div className="flex justify-between border-t border-slate-200 pt-2 font-semibold">
+                <span>Invoice Total</span>
+                <span className="font-ledger">{formatCurrency(totals.invoiceTotal, currency)}</span>
+              </div>
+              {invoice.tds.enabled && totals.tdsAmount > 0 && (
+                <div className="flex justify-between text-[#B45309] font-medium">
+                  <span>Less: TDS {totals.tdsRate}% ({tdsSectionLabel})</span>
+                  <span className="font-ledger">-{formatCurrency(totals.tdsAmount, currency)}</span>
+                </div>
+              )}
+              <div className="flex justify-between items-baseline border-t-2 border-[#0B131E] pt-3 mt-2">
+                <span className="font-ledger text-[10px] uppercase tracking-wider font-semibold text-slate-600">
+                  Net Payable
+                </span>
+                <span className="font-ledger text-xl font-bold text-[#0F5132]">
+                  {formatCurrency(totals.netPayable, currency)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between text-[9.5px] text-slate-400">
+          <span>{sender.businessName || 'Your Studio'} · {sender.state || 'India'}</span>
+          <span className="font-ledger">Made with TaxDesk</span>
+        </div>
+      </article>
+    );
+  }
+
+  // ===========================
+  // TEMPLATE 1: CLASSIC LEDGER
+  // ===========================
+  return (
+    <article
+      id="invoice-print-area"
+      className="a4-paper mx-auto p-6 sm:p-8 text-[#0B131E]"
+      aria-label="Live A4 Invoice Preview — Classic Ledger"
+    >
+      {/* Top Body */}
+      <div className="space-y-5">
+        {/* Header: Brand & Invoice Meta */}
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b-2 border-[#0F5132] pb-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            {sender.logoBase64 && (
+              <div className="h-14 w-14 shrink-0 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center overflow-hidden">
+                <img
+                  src={sender.logoBase64}
+                  alt={sender.businessName || 'Business logo'}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </div>
+            )}
+            <div className="min-w-0">
+              <h2 className="font-editorial text-[1.6rem] font-semibold tracking-tight text-[#0B131E] leading-tight">
+                {sender.businessName || 'Your Business Name'}
+              </h2>
+              {sender.address && (
+                <p className="mt-1 text-[10.5px] leading-relaxed text-slate-600 whitespace-pre-line max-w-xs">
+                  {sender.address}
+                </p>
+              )}
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-slate-500">
+                {sender.email && <span>{sender.email}</span>}
+                {sender.phone && <span>{sender.phone}</span>}
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 font-ledger text-[9.5px] font-medium text-[#0B131E]">
+                {sender.gstin && (
+                  <span>
+                    <strong className="text-slate-500 font-sans">GSTIN:</strong> {sender.gstin}
+                  </span>
+                )}
+                {sender.pan && (
+                  <span>
+                    <strong className="text-slate-500 font-sans">PAN:</strong> {sender.pan}
+                  </span>
+                )}
+                {sender.state && (
+                  <span>
+                    <strong className="text-slate-500 font-sans">State:</strong> {sender.state}
+                    {senderStateCode ? ` (${senderStateCode})` : ''}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="sm:text-right shrink-0">
+            <div className="flex sm:justify-end items-center gap-2">
+              {stamp && (
+                <span className={`rounded border px-1.5 py-0.5 font-ledger text-[8.5px] font-bold tracking-widest ${stamp.className}`}>
+                  {stamp.label}
+                </span>
+              )}
+              <div className="inline-flex items-center rounded bg-[#0F5132] px-3 py-1 font-ledger text-[10px] font-bold tracking-widest uppercase text-white">
+                {totals.taxMode === 'export' ? 'Export Invoice' : 'Tax Invoice'}
+              </div>
+            </div>
+            <div className="mt-2 font-ledger text-base font-bold text-[#0F5132] tracking-tight">
+              #{meta.invoiceNumber || 'TXD-2026-001'}
+            </div>
+
+            <dl className="mt-2 grid grid-cols-2 sm:grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-[10px] sm:justify-end">
+              <dt className="text-slate-500 font-medium">Invoice Date:</dt>
+              <dd className="font-ledger font-semibold text-[#0B131E]">{formatDisplayDate(meta.invoiceDate)}</dd>
+              <dt className="text-slate-500 font-medium">Due Date:</dt>
+              <dd className="font-ledger font-semibold text-[#0B131E]">{formatDisplayDate(meta.dueDate)}</dd>
+              {meta.paymentTerms && (
+                <>
+                  <dt className="text-slate-500 font-medium">Terms:</dt>
+                  <dd className="font-medium text-slate-800">{meta.paymentTerms}</dd>
+                </>
+              )}
+              {totals.taxMode === 'export' && meta.lutNumber && (
+                <>
+                  <dt className="text-slate-500 font-medium">LUT ARN:</dt>
+                  <dd className="font-ledger font-semibold text-[#B45309]">{meta.lutNumber}</dd>
+                </>
+              )}
+            </dl>
+          </div>
+        </div>
+
+        {/* Bill To & Place of Supply Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-md border border-slate-200 bg-[#FBFaf7] print:bg-white p-3.5">
+          <div className="sm:col-span-2 min-w-0">
+            <div className="font-ledger text-[9px] font-semibold uppercase tracking-widest text-slate-500">
+              Bill To
+            </div>
+            <div className="mt-1 text-sm font-bold text-[#0B131E]">
+              {client.company || client.name || 'Client Name / Company'}
+            </div>
+            {client.company && client.name && (
+              <div className="text-[10.5px] font-medium text-slate-700">Attn: {client.name}</div>
+            )}
+            {client.address && (
+              <p className="mt-0.5 text-[10.5px] leading-relaxed text-slate-600 whitespace-pre-line">
+                {client.address}
+              </p>
+            )}
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-ledger text-[9.5px] text-slate-700">
+              {client.gstin && (
+                <span>
+                  <strong className="font-sans text-slate-500">
+                    {client.country === 'Outside India' ? 'Tax ID:' : 'GSTIN:'}
+                  </strong>{' '}
+                  {client.gstin}
+                </span>
+              )}
+              <span>
+                <strong className="font-sans text-slate-500">Country:</strong>{' '}
+                {client.country === 'Outside India' ? client.countryName || 'Outside India' : 'India'}
+              </span>
+            </div>
+          </div>
+
+          <div className="sm:border-l sm:border-slate-200 sm:pl-4 flex flex-col justify-between gap-2">
+            <div>
+              <div className="font-ledger text-[9px] font-semibold uppercase tracking-widest text-slate-500">
+                Place of Supply
+              </div>
+              <div className="mt-1 text-xs font-bold text-[#0B131E]">
+                {totals.taxMode === 'export'
+                  ? client.countryName || 'Outside India'
+                  : client.state
+                    ? `${client.state}${clientStateCode ? ` (${clientStateCode})` : ''}`
+                    : '—'}
+              </div>
+              <div
+                className={`mt-1.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-ledger text-[9px] font-semibold border ${
+                  totals.taxMode === 'export'
+                    ? 'border-[#B45309]/30 bg-[#FFFBEB] text-[#B45309]'
+                    : 'border-[#0F5132]/25 bg-[#0F5132]/[0.06] text-[#0F5132]'
+                }`}
+              >
+                {totals.taxMode === 'export' ? (
+                  <>
+                    <Globe2 className="h-2.5 w-2.5" />
+                    Export · 0% LUT
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-2.5 w-2.5" />
+                    {totals.taxMode === 'intra' ? 'CGST + SGST' : 'IGST'}
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="font-ledger text-[9.5px] text-slate-500">
+              Currency: <strong className="text-[#0B131E]">{currency}</strong>
+            </div>
+          </div>
+        </div>
+
+        {/* Export LUT Declaration Banner */}
+        {totals.taxMode === 'export' && (
+          <div className="rounded border border-[#B45309]/30 bg-[#FFFBEB] print:bg-white px-3 py-1.5 text-[10px] font-medium text-[#92400E]">
+            Supply meant for export under Letter of Undertaking (LUT)
+            {meta.lutNumber ? ` (${meta.lutNumber})` : ''} without payment of integrated tax (IGST).
+          </div>
+        )}
+
+        {/* Line Items Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="bg-[#0B131E] text-[#F6F5F0] font-ledger text-[9.5px] uppercase tracking-wider">
+                <th className="py-2 pl-3 pr-2 font-semibold w-8">#</th>
+                <th className="py-2 px-2 font-semibold">Description</th>
+                <th className="py-2 px-2 font-semibold w-20 text-center">HSN/SAC</th>
+                <th className="py-2 px-2 font-semibold w-14 text-right">Qty</th>
+                <th className="py-2 px-2 font-semibold w-24 text-right">Rate</th>
+                <th className="py-2 px-2 font-semibold w-16 text-right">GST</th>
+                <th className="py-2 pl-2 pr-3 font-semibold w-28 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 text-[10.5px]">
+              {totals.lineItems.map((item, idx) => (
+                <tr key={item.id} className={idx % 2 === 1 ? 'bg-slate-50/50 print:bg-white' : 'bg-white'}>
+                  <td className="py-2.5 pl-3 pr-2 text-slate-400 font-ledger text-[9.5px] align-top">
+                    {idx + 1}
+                  </td>
+                  <td className="py-2.5 px-2 align-top font-medium text-[#0B131E] leading-snug">
+                    {item.description || (
+                      <span className="italic text-slate-400">Service description...</span>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-2 text-center font-ledger text-[10px] text-slate-600 align-top">
+                    {item.hsnSac || '—'}
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-ledger text-slate-700 align-top">
+                    {formatIndianNumber(item.quantity, Number.isInteger(item.quantity) ? 0 : 2)}
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-ledger text-slate-700 align-top">
+                    {formatIndianNumber(item.rate)}
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-ledger text-slate-600 align-top">
+                    {item.effectiveGstRate}%
+                  </td>
+                  <td className="py-2.5 pl-2 pr-3 text-right font-ledger font-semibold text-[#0B131E] align-top">
+                    {formatIndianNumber(item.taxableAmount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Totals & Payment Section */}
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 pt-1 items-start">
+          {/* Left: Amount in Words + UPI QR + Bank Details */}
+          <div className="sm:col-span-7 space-y-3.5">
+            <div className="rounded border border-slate-200 bg-[#FBFaf7] print:bg-white px-3 py-2.5">
+              <div className="font-ledger text-[8.5px] font-semibold uppercase tracking-widest text-slate-500">
+                Net Payable Amount in Words
+              </div>
+              <p className="mt-0.5 text-[11px] font-semibold text-[#0B131E] leading-snug">
+                {netPayableWords}
+              </p>
+            </div>
+
+            {(showUpiQr || sender.bankDetails.trim()) && (
+              <div className="flex flex-row items-start gap-3 rounded border border-slate-200 p-3 bg-white">
+                {showUpiQr && (
+                  <div className="shrink-0">
+                    <UpiQrCode upiUri={upiUri} upiId={sender.upiId} size={82} />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="font-ledger text-[8.5px] font-semibold uppercase tracking-widest text-slate-500">
+                    Payment Details
+                  </div>
+                  {showUpiQr && (
+                    <div className="text-[10.5px] text-[#0B131E]">
+                      <span className="text-slate-500">UPI ID: </span>
+                      <span className="font-ledger font-semibold text-[#0F5132]">{sender.upiId}</span>
+                      <div className="text-[9.5px] text-slate-500 mt-0.5">
+                        Pre-filled for exact net payable ({formatCurrency(totals.netPayable, currency)}).
+                      </div>
+                    </div>
+                  )}
+                  {sender.bankDetails.trim() && (
+                    <div className="pt-1 border-t border-slate-100 font-ledger text-[9.5px] leading-relaxed text-slate-700 whitespace-pre-line">
+                      {sender.bankDetails}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {meta.notes.trim() && (
+              <div>
+                <div className="font-ledger text-[8.5px] font-semibold uppercase tracking-widest text-slate-500">
+                  Notes
+                </div>
+                <p className="mt-0.5 text-[10px] leading-relaxed text-slate-600 whitespace-pre-line">
+                  {meta.notes}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Right: Financial Summary Box */}
+          <div className="sm:col-span-5">
+            <div className="rounded border border-slate-300 overflow-hidden bg-white">
+              <div className="divide-y divide-slate-100 text-[10.5px]">
+                <div className="flex items-center justify-between px-3 py-2">
+                  <span className="text-slate-600 font-medium">Subtotal (Taxable)</span>
+                  <span className="font-ledger font-semibold text-[#0B131E]">
+                    {formatCurrency(totals.subtotal, currency)}
+                  </span>
+                </div>
+
+                {totals.taxMode === 'intra' ? (
+                  <>
+                    <div className="flex items-center justify-between px-3 py-1.5 bg-slate-50/50 print:bg-white">
+                      <span className="text-slate-600">CGST</span>
+                      <span className="font-ledger text-slate-800">
+                        {formatCurrency(totals.totalCgst, currency)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between px-3 py-1.5 bg-slate-50/50 print:bg-white">
+                      <span className="text-slate-600">SGST</span>
+                      <span className="font-ledger text-slate-800">
+                        {formatCurrency(totals.totalSgst, currency)}
+                      </span>
+                    </div>
+                  </>
+                ) : totals.taxMode === 'inter' ? (
+                  <div className="flex items-center justify-between px-3 py-1.5 bg-slate-50/50 print:bg-white">
+                    <span className="text-slate-600">IGST</span>
+                    <span className="font-ledger text-slate-800">
+                      {formatCurrency(totals.totalIgst, currency)}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between px-3 py-1.5 bg-[#FFFBEB]/60 print:bg-white">
+                    <span className="text-[#B45309]">GST (Export LUT 0%)</span>
+                    <span className="font-ledger text-[#B45309]">
+                      {formatCurrency(0, currency)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between px-3 py-2 bg-slate-50 print:bg-white border-t border-slate-200">
+                  <span className="font-semibold text-[#0B131E]">Total Invoice Value</span>
+                  <span className="font-ledger font-bold text-[#0B131E]">
+                    {formatCurrency(totals.invoiceTotal, currency)}
+                  </span>
+                </div>
+
+                {invoice.tds.enabled && totals.tdsAmount > 0 && (
+                  <div className="flex items-center justify-between px-3 py-2 bg-[#FFFBEB] print:bg-white">
+                    <div>
+                      <span className="font-semibold text-[#92400E]">
+                        Less: TDS @ {totals.tdsRate}%
+                      </span>
+                      <span className="block text-[8.5px] text-[#B45309]">
+                        ({tdsSectionLabel} on taxable value)
+                      </span>
+                    </div>
+                    <span className="font-ledger font-semibold text-[#B45309]">
+                      -{formatCurrency(totals.tdsAmount, currency)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between bg-[#0B131E] px-3.5 py-3 text-white">
+                <div>
+                  <div className="font-ledger text-[9px] font-semibold uppercase tracking-widest text-[#86EFAC]">
+                    Net Payable
+                  </div>
+                  <div className="text-[8.5px] text-slate-400">
+                    {invoice.tds.enabled && totals.tdsAmount > 0
+                      ? 'After TDS deduction'
+                      : 'Inclusive of taxes'}
+                  </div>
+                </div>
+                <div className="font-ledger text-[1.08rem] font-bold tracking-tight text-white">
+                  {formatCurrency(totals.netPayable, currency)}
+                </div>
+              </div>
+            </div>
+
+            {/* Compact GST Slab Breakdown */}
+            {totals.slabBreakdown.some((s) => s.rate > 0) && (
+              <div className="mt-3 rounded border border-slate-200 overflow-hidden">
+                <div className="bg-slate-100 print:bg-white border-b border-slate-200 px-2.5 py-1 font-ledger text-[8.5px] font-semibold uppercase tracking-wider text-slate-600">
+                  GST Tax Summary
+                </div>
+                <table className="w-full text-[9px] font-ledger">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-500">
+                      <th className="py-1 px-2 text-left font-medium">Rate</th>
+                      <th className="py-1 px-2 text-right font-medium">Taxable</th>
+                      {totals.taxMode === 'intra' ? (
+                        <>
+                          <th className="py-1 px-1.5 text-right font-medium">CGST</th>
+                          <th className="py-1 px-2 text-right font-medium">SGST</th>
+                        </>
+                      ) : (
+                        <th className="py-1 px-2 text-right font-medium">IGST</th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {totals.slabBreakdown
+                      .filter((s) => s.rate > 0)
+                      .map((slab) => (
+                        <tr key={slab.rate}>
+                          <td className="py-1 px-2 font-semibold text-[#0B131E]">{slab.rate}%</td>
+                          <td className="py-1 px-2 text-right text-slate-700">
+                            {formatIndianNumber(slab.taxableAmount)}
+                          </td>
+                          {totals.taxMode === 'intra' ? (
+                            <>
+                              <td className="py-1 px-1.5 text-right text-slate-600">
+                                {formatIndianNumber(slab.cgstAmount)}
+                              </td>
+                              <td className="py-1 px-2 text-right text-slate-600">
+                                {formatIndianNumber(slab.sgstAmount)}
+                              </td>
+                            </>
+                          ) : (
+                            <td className="py-1 px-2 text-right text-slate-600">
+                              {formatIndianNumber(slab.igstAmount)}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Signature & Subtle Watermark Footer */}
+      <div className="mt-8 pt-4 border-t border-slate-200 flex items-end justify-between gap-4">
+        <div className="text-[9.5px] text-slate-400 leading-relaxed">
+          <div className="font-editorial text-[11px] font-semibold text-slate-600">
+            Made with TaxDesk
+          </div>
+          <div>Computer-generated GST invoice · No physical signature required</div>
+        </div>
+
+        <div className="text-right shrink-0">
+          <div className="h-9 w-40 border-b border-dashed border-slate-300 ml-auto" />
+          <div className="mt-1 text-[10px] font-semibold text-[#0B131E]">
+            For {sender.businessName || 'Authorized Signatory'}
+          </div>
+          <div className="text-[9px] text-slate-400">Authorized Signatory</div>
+        </div>
+      </div>
+    </article>
+  );
+}
