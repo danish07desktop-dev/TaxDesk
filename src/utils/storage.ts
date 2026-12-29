@@ -1,74 +1,138 @@
 import type { InvoiceData, SavedDraftSummary, SenderDetails } from '../types/invoice';
+import { getEffectiveInvoiceStatus, isInvoiceStatus, normalizeInvoicePaymentFields } from './invoicePayments';
+import { calculateInvoiceTotals } from './taxCalculations';
 
 const STORAGE_KEYS = {
   CURRENT_INVOICE: 'taxdesk_current_invoice_v1',
   SENDER_PROFILE: 'taxdesk_sender_profile_v1',
   DRAFTS: 'taxdesk_saved_drafts_v1',
-};
+} as const;
 
-function canUseStorage(): boolean {
-  try {
-    return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined';
-  } catch {
-    return false;
-  }
+export interface LegacyWorkspaceData {
+  currentInvoice: InvoiceData | null;
+  senderProfile: SenderDetails | null;
+  drafts: SavedDraftSummary[];
+  hasData: boolean;
 }
 
-export function loadCurrentInvoice(): InvoiceData | null {
-  if (!canUseStorage()) return null;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseInvoice(value: unknown): InvoiceData {
+  if (
+    !isRecord(value)
+    || typeof value.id !== 'string'
+    || !isRecord(value.sender)
+    || !isRecord(value.client)
+    || !isRecord(value.meta)
+    || !Array.isArray(value.items)
+    || !isRecord(value.tds)
+  ) {
+    throw new Error('A browser-saved invoice has an invalid format.');
+  }
+  const invoice = normalizeInvoicePaymentFields(value as unknown as InvoiceData);
+  return {
+    ...invoice,
+    dueDate: invoice.dueDate || invoice.meta.dueDate,
+  };
+}
+
+function parseSenderProfile(value: unknown): SenderDetails {
+  if (!isRecord(value) || typeof value.businessName !== 'string') {
+    throw new Error('The browser-saved sender profile has an invalid format.');
+  }
+  return value as unknown as SenderDetails;
+}
+
+function parseDraft(value: unknown): SavedDraftSummary {
+  if (
+    !isRecord(value)
+    || typeof value.id !== 'string'
+    || typeof value.invoiceNumber !== 'string'
+    || typeof value.clientLabel !== 'string'
+    || typeof value.netPayable !== 'number'
+    || typeof value.currency !== 'string'
+    || typeof value.updatedAt !== 'string'
+  ) {
+    throw new Error('A browser-saved draft has an invalid format.');
+  }
+
+  const data = parseInvoice(value.data);
+  const totals = calculateInvoiceTotals(data);
+  const amountPaid = typeof value.amountPaid === 'number' && Number.isFinite(value.amountPaid)
+    ? Math.max(0, value.amountPaid)
+    : data.amountPaid;
+  const dueDate = typeof value.dueDate === 'string' ? value.dueDate : data.dueDate;
+  const savedStatus = isInvoiceStatus(value.status) ? value.status : data.status;
+  const reminderCount = typeof value.reminderCount === 'number' && Number.isFinite(value.reminderCount)
+    ? Math.max(0, Math.floor(value.reminderCount))
+    : data.reminderCount;
+  const lastRemindedAt = typeof value.lastRemindedAt === 'string'
+    ? value.lastRemindedAt
+    : data.lastRemindedAt;
+  const status = getEffectiveInvoiceStatus(
+    { status: savedStatus, amountPaid, dueDate },
+    typeof value.netPayable === 'number' ? value.netPayable : totals.netPayable
+  );
+  const normalizedData = normalizeInvoicePaymentFields({
+    ...data,
+    status,
+    amountPaid,
+    dueDate,
+    reminderCount,
+    ...(lastRemindedAt ? { lastRemindedAt } : {}),
+    ...(typeof value.paidAt === 'string' ? { paidAt: value.paidAt } : {}),
+  });
+  return {
+    ...value,
+    status: normalizedData.status,
+    amountPaid: normalizedData.amountPaid,
+    dueDate: normalizedData.dueDate,
+    ...(normalizedData.paidAt ? { paidAt: normalizedData.paidAt } : {}),
+    ...(normalizedData.lastRemindedAt ? { lastRemindedAt: normalizedData.lastRemindedAt } : {}),
+    reminderCount: normalizedData.reminderCount,
+    data: normalizedData,
+  } as SavedDraftSummary;
+}
+
+export function readLegacyWorkspace(): LegacyWorkspaceData {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.CURRENT_INVOICE);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as InvoiceData;
-    if (!parsed || typeof parsed !== 'object' || !parsed.sender || !parsed.client || !Array.isArray(parsed.items)) {
-      return null;
+    const storage = window.localStorage;
+    const currentRaw = storage.getItem(STORAGE_KEYS.CURRENT_INVOICE);
+    const senderRaw = storage.getItem(STORAGE_KEYS.SENDER_PROFILE);
+    const draftsRaw = storage.getItem(STORAGE_KEYS.DRAFTS);
+    const currentInvoice = currentRaw ? parseInvoice(JSON.parse(currentRaw)) : null;
+    const senderProfile = senderRaw ? parseSenderProfile(JSON.parse(senderRaw)) : null;
+    let drafts: SavedDraftSummary[] = [];
+
+    if (draftsRaw) {
+      const parsedDrafts: unknown = JSON.parse(draftsRaw);
+      if (!Array.isArray(parsedDrafts)) {
+        throw new Error('The browser-saved draft list has an invalid format.');
+      }
+      drafts = parsedDrafts.map(parseDraft);
     }
-    return parsed;
-  } catch {
-    return null;
+
+    return {
+      currentInvoice,
+      senderProfile,
+      drafts,
+      hasData: Boolean(currentInvoice || senderProfile || drafts.length > 0),
+    };
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('invalid format')) throw error;
+    throw new Error('Could not read browser-saved workspace data. Check browser storage permissions and retry.');
   }
 }
 
-export function saveCurrentInvoice(invoice: InvoiceData): boolean {
-  if (!canUseStorage()) return false;
+export function clearLegacyWorkspace(): void {
   try {
-    window.localStorage.setItem(STORAGE_KEYS.CURRENT_INVOICE, JSON.stringify(invoice));
-    window.localStorage.setItem(STORAGE_KEYS.SENDER_PROFILE, JSON.stringify(invoice.sender));
-    return true;
+    const storage = window.localStorage;
+    storage.removeItem(STORAGE_KEYS.CURRENT_INVOICE);
+    storage.removeItem(STORAGE_KEYS.SENDER_PROFILE);
+    storage.removeItem(STORAGE_KEYS.DRAFTS);
   } catch {
-    return false;
-  }
-}
-
-export function loadSenderProfile(): SenderDetails | null {
-  if (!canUseStorage()) return null;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.SENDER_PROFILE);
-    if (!raw) return null;
-    return JSON.parse(raw) as SenderDetails;
-  } catch {
-    return null;
-  }
-}
-
-export function loadSavedDrafts(): SavedDraftSummary[] {
-  if (!canUseStorage()) return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS.DRAFTS);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveDraftsList(drafts: SavedDraftSummary[]): boolean {
-  if (!canUseStorage()) return false;
-  try {
-    window.localStorage.setItem(STORAGE_KEYS.DRAFTS, JSON.stringify(drafts.slice(0, 15)));
-    return true;
-  } catch {
-    return false;
+    throw new Error('Imported data is saved, but old browser copies could not be removed.');
   }
 }

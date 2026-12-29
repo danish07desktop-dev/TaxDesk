@@ -1,41 +1,110 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { LoaderCircle, X } from 'lucide-react';
 
-export type AuthMode = 'login' | 'signup';
+export type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';
 
 interface AuthModalProps {
   mode: AuthMode | null;
   onClose: () => void;
+  onSubmit: (mode: AuthMode, email: string, password: string) => void;
+  onClearFeedback: () => void;
+  loading: boolean;
+  error: string | null;
+  successMessage: string | null;
+  configurationError: string | null;
 }
 
-export function AuthModal({ mode, onClose }: AuthModalProps) {
+export function AuthModal({
+  mode,
+  onClose,
+  onSubmit,
+  onClearFeedback,
+  loading,
+  error,
+  successMessage,
+  configurationError,
+}: AuthModalProps) {
   const [activeMode, setActiveMode] = useState<AuthMode>(mode ?? 'login');
-  const [submitted, setSubmitted] = useState(false);
+  const [displayMode, setDisplayMode] = useState<AuthMode | null>(mode);
+  const [isClosing, setIsClosing] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!mode) return;
+    if (!mode) {
+      if (displayMode && closeTimerRef.current === null) {
+        const closeDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180;
+        if (closeDuration === 0) {
+          setDisplayMode(null);
+          setIsClosing(false);
+          return;
+        }
 
+        setIsClosing(true);
+        closeTimerRef.current = window.setTimeout(() => {
+          closeTimerRef.current = null;
+          setDisplayMode(null);
+          setIsClosing(false);
+        }, closeDuration);
+      }
+
+      return () => {
+        if (closeTimerRef.current !== null) {
+          window.clearTimeout(closeTimerRef.current);
+          closeTimerRef.current = null;
+        }
+      };
+    }
+
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+
+    setDisplayMode(mode);
+    setIsClosing(false);
     setActiveMode(mode);
-    setSubmitted(false);
+    setValidationError(null);
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mode, onClose]);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, [displayMode, mode, onClose]);
 
-  if (!mode) return null;
+  if (!displayMode) return null;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSubmitted(true);
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get('email') ?? '').trim();
+    const password = String(formData.get('password') ?? '');
+    const confirmation = String(formData.get('password-confirmation') ?? '');
+    if (activeMode === 'reset' && password !== confirmation) {
+      setValidationError('The passwords do not match.');
+      return;
+    }
+    setValidationError(null);
+    onSubmit(activeMode, email, password);
   };
+
+  const isCredentialMode = activeMode === 'login' || activeMode === 'signup';
+  const showEmail = activeMode !== 'reset';
+  const showPassword = activeMode === 'login' || activeMode === 'signup' || activeMode === 'reset';
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#0B131E]/65 px-4 py-6 backdrop-blur-sm"
+      className={`no-print fixed inset-0 z-50 flex items-center justify-center bg-[#0B3B2E]/65 px-4 py-6 backdrop-blur-sm ${
+        isClosing ? 'animate-modal-backdrop-out' : 'animate-modal-backdrop-in'
+      }`}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -44,91 +113,175 @@ export function AuthModal({ mode, onClose }: AuthModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-modal-title"
-        className="surface-card relative w-full max-w-md rounded-3xl p-6 shadow-2xl sm:p-8"
+        className={`surface-card relative w-full max-w-md rounded-3xl p-6 shadow-2xl sm:p-8 ${
+          isClosing ? 'animate-modal-card-out' : 'animate-modal-card-in'
+        }`}
       >
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-[#0B131E]"
+          className="pill-interactive absolute right-4 top-4 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-[#13221C]"
           aria-label="Close sign in dialog"
         >
           <X className="h-5 w-5" />
         </button>
 
-        <div className="mb-6">
-          <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
+        <div key={activeMode} className="mb-6 animate-fade-up">
+          <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
             TaxDesk account
           </div>
-          <h2 id="auth-modal-title" className="mt-2 font-editorial text-3xl font-medium text-[#0B131E]">
-            {activeMode === 'login' ? 'Welcome back' : 'Create your account'}
+          <h2 id="auth-modal-title" className="mt-2 font-editorial text-3xl font-medium text-[#13221C]">
+            {activeMode === 'login'
+              ? 'Welcome back'
+              : activeMode === 'signup'
+                ? 'Create your account'
+                : activeMode === 'forgot'
+                  ? 'Reset your password'
+                  : 'Choose a new password'}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
             {activeMode === 'login'
               ? 'Sign in to continue to your TaxDesk workspace.'
-              : 'Get ready to manage your work with TaxDesk.'}
+              : activeMode === 'signup'
+                ? 'Get ready to manage your work with TaxDesk.'
+                : activeMode === 'forgot'
+                  ? 'We’ll email you a secure link to choose a new password.'
+                  : 'Choose a new password for your TaxDesk account.'}
           </p>
         </div>
 
-        <div className="mb-6 grid grid-cols-2 rounded-xl bg-[#F6F5F0] p-1">
+        {isCredentialMode && <div className="mb-6 grid grid-cols-2 rounded-xl bg-[#E6F2EC] p-1">
           {(['login', 'signup'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => {
                 setActiveMode(tab);
-                setSubmitted(false);
+                setValidationError(null);
+                onClearFeedback();
               }}
-              className={`rounded-lg px-3 py-2 text-sm font-semibold capitalize transition-colors ${
-                activeMode === tab ? 'bg-white text-[#0F5132] shadow-sm' : 'text-slate-600 hover:text-[#0B131E]'
+              disabled={loading}
+              className={`btn-press rounded-lg px-3 py-2 text-sm font-semibold capitalize transition-colors ${
+                activeMode === tab ? 'bg-[#CFE5DA] text-[#0B3B2E] shadow-sm' : 'text-slate-600 hover:text-[#13221C]'
               }`}
               aria-pressed={activeMode === tab}
             >
               {tab === 'login' ? 'Log in' : 'Sign up'}
             </button>
           ))}
-        </div>
+        </div>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <label className="block">
-            <span className="td-label">Email address</span>
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              required
-              className="td-input"
-              placeholder="you@studio.in"
-            />
-          </label>
-          <label className="block">
-            <span className="td-label">Password</span>
-            <input
-              type="password"
-              name="password"
-              autoComplete={activeMode === 'login' ? 'current-password' : 'new-password'}
-              minLength={8}
-              required
-              className="td-input"
-              placeholder="At least 8 characters"
-            />
-          </label>
+          {showEmail && (
+            <label className="block">
+              <span className="td-label">Email address</span>
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                className="td-input"
+                placeholder="you@studio.in"
+              />
+            </label>
+          )}
+          {showPassword && (
+            <label className="block">
+              <span className="td-label">{activeMode === 'reset' ? 'New password' : 'Password'}</span>
+              <input
+                type="password"
+                name="password"
+                autoComplete={activeMode === 'login' ? 'current-password' : 'new-password'}
+                minLength={activeMode === 'login' ? undefined : 8}
+                required
+                className="td-input"
+                placeholder="At least 8 characters"
+              />
+            </label>
+          )}
+          {activeMode === 'reset' && (
+            <label className="block">
+              <span className="td-label">Confirm new password</span>
+              <input
+                type="password"
+                name="password-confirmation"
+                autoComplete="new-password"
+                minLength={8}
+                required
+                className="td-input"
+                placeholder="Re-enter your new password"
+              />
+            </label>
+          )}
 
-          {submitted && (
-            <p role="status" className="rounded-xl border border-[#B45309]/25 bg-[#FFFBEB] px-3.5 py-3 text-sm text-[#92400E]">
-              Account access isn’t connected yet. Your details haven’t been sent or saved.
+          {(validationError || error || configurationError) && (
+            <p role="alert" className="rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-3.5 py-3 text-sm text-[#0B3B2E]">
+              {validationError || error || configurationError}
+            </p>
+          )}
+          {successMessage && (
+            <p role="status" className="rounded-xl border border-[#CFE5DA]/30 bg-[#CFE5DA] px-3.5 py-3 text-sm text-[#0B3B2E]">
+              {successMessage}
             </p>
           )}
 
           <button
             type="submit"
-            className="btn-press w-full rounded-full bg-[#0F5132] px-5 py-3 text-base font-semibold text-white hover:bg-[#0B3F27]"
+            disabled={loading || Boolean(configurationError)}
+            className="btn-press inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F4C3A] px-5 py-3 text-base font-semibold text-white hover:bg-[#093327] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {activeMode === 'login' ? 'Log in' : 'Create account'}
+            {loading && <LoaderCircle className="h-4 w-4 animate-spin" />}
+            {loading
+              ? activeMode === 'login'
+                ? 'Signing in…'
+                : activeMode === 'signup'
+                  ? 'Creating account…'
+                  : activeMode === 'forgot'
+                    ? 'Sending reset link…'
+                    : 'Updating password…'
+              : activeMode === 'login'
+                ? 'Log in'
+                : activeMode === 'signup'
+                  ? 'Create account'
+                  : activeMode === 'forgot'
+                    ? 'Send reset link'
+                    : 'Update password'}
           </button>
         </form>
 
+        {activeMode === 'login' && (
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMode('forgot');
+              onClearFeedback();
+            }}
+            className="mt-4 block w-full text-center text-sm font-semibold text-[#0B3B2E] hover:text-[#093327]"
+          >
+            Forgot password?
+          </button>
+        )}
+        {activeMode === 'forgot' && (
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMode('login');
+              onClearFeedback();
+            }}
+            className="mt-4 block w-full text-center text-sm font-semibold text-[#0B3B2E] hover:text-[#093327]"
+          >
+            Back to log in
+          </button>
+        )}
+
         <p className="mt-5 text-center text-xs leading-relaxed text-slate-500">
-          This is a preview of the account experience; no account or password is created.
+          {activeMode === 'signup'
+            ? 'Use a valid email address. You may need to confirm it before signing in.'
+            : activeMode === 'reset'
+              ? 'Your password will update securely through Supabase.'
+              : activeMode === 'forgot'
+                ? 'If an account exists for that address, Supabase will send a reset email.'
+                : 'Your TaxDesk account keeps your access in sync across sessions.'}
         </p>
       </section>
     </div>

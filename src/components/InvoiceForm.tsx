@@ -86,6 +86,7 @@ export function InvoiceForm({
   const updateMeta = (field: keyof InvoiceData['meta'], value: string) => {
     onChange((prev) => ({
       ...prev,
+      ...(field === 'dueDate' ? { dueDate: value } : {}),
       meta: { ...prev.meta, [field]: value },
       updatedAt: new Date().toISOString(),
     }));
@@ -152,14 +153,14 @@ export function InvoiceForm({
       return;
     }
     if (file.size > 1.5 * 1024 * 1024) {
-      onNotify('Logo should be under 1.5 MB for reliable browser storage.', 'amber');
+      onNotify('Logo should be under 1.5 MB to fit reliably in your invoice data.', 'amber');
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         updateSender('logoBase64', reader.result);
-        onNotify('Logo uploaded & saved to browser', 'success');
+        onNotify('Logo added to invoice', 'success');
       }
     };
     reader.readAsDataURL(file);
@@ -177,26 +178,26 @@ export function InvoiceForm({
 
   const taxBadge =
     totals.taxMode === 'export'
-      ? { label: 'Export · 0% LUT', className: 'bg-[#FFFBEB] text-[#B45309] border-[#B45309]/25' }
+      ? { label: 'Export · 0% LUT', className: 'bg-[#E6F2EC] text-[#0F4C3A] border-[#0F4C3A]/25' }
       : totals.taxMode === 'intra'
-        ? { label: 'CGST + SGST', className: 'bg-[#0F5132]/[0.08] text-[#0F5132] border-[#0F5132]/20' }
-        : { label: 'IGST (Inter-state)', className: 'bg-[#0F5132]/[0.08] text-[#0F5132] border-[#0F5132]/20' };
+        ? { label: 'CGST + SGST', className: 'bg-[#CFE5DA] text-[#0B3B2E] border-[#0F4C3A]/20' }
+        : { label: 'IGST (Inter-state)', className: 'bg-[#CFE5DA] text-[#0B3B2E] border-[#0F4C3A]/20' };
 
   return (
-    <div className="space-y-3.5">
+    <div className="invoice-form readable-dense-ui space-y-3.5">
       {/* 1. Sender Profile Accordion */}
-      <section className="surface-card rounded-2xl overflow-hidden">
+      <section className="surface-card card-pop rounded-2xl overflow-hidden">
         <button
           type="button"
           onClick={() => toggleSection('sender')}
-          className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FBFaf7] transition-colors cursor-pointer"
+          className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FFFFFF] transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0B131E] text-[#F6F5F0]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0B3B2E] text-[#FFFFFF]">
               <Building2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-[13.5px] font-bold text-[#0B131E]">Sender Details</h2>
+              <h2 className="text-[13.5px] font-bold text-[#13221C]">Sender Details</h2>
               <p className="truncate text-[11px] text-slate-500">
                 {invoice.sender.businessName || 'Your studio / name'}
                 {invoice.sender.state ? ` · ${invoice.sender.state}` : ''}
@@ -211,9 +212,9 @@ export function InvoiceForm({
         </button>
 
         {!collapsed.sender && (
-          <div className="border-t border-slate-900/[0.06] px-4 py-4 space-y-3.5">
+          <div className="border-t border-[#C8D6CE] px-4 py-4 space-y-3.5">
             {/* Logo Upload */}
-            <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-[#FBFaf7] p-3">
+            <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-[#FFFFFF] p-3">
               {invoice.sender.logoBase64 ? (
                 <div className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center overflow-hidden">
                   <img
@@ -228,7 +229,7 @@ export function InvoiceForm({
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-[#0B131E]">Business Logo (Optional)</p>
+                <p className="text-xs font-semibold text-[#13221C]">Business Logo (Optional)</p>
                 <p className="text-[10.5px] text-slate-500">PNG, JPG, or SVG · Max 1.5 MB · Local only</p>
                 <div className="mt-1.5 flex items-center gap-2.5">
                   <label
@@ -242,7 +243,7 @@ export function InvoiceForm({
                     <button
                       type="button"
                       onClick={() => updateSender('logoBase64', '')}
-                      className="text-[11px] font-medium text-rose-600 hover:underline cursor-pointer"
+                      className="text-[11px] font-medium text-[#0F4C3A] hover:underline cursor-pointer"
                     >
                       Remove
                     </button>
@@ -357,18 +358,18 @@ export function InvoiceForm({
       </section>
 
       {/* 2. Client Details Accordion */}
-      <section className="surface-card rounded-2xl overflow-hidden">
+      <section className="surface-card card-pop rounded-2xl overflow-hidden">
         <button
           type="button"
           onClick={() => toggleSection('client')}
-          className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FBFaf7] transition-colors cursor-pointer"
+          className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FFFFFF] transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0F5132]/[0.1] text-[#0F5132]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#CFE5DA] text-[#0B3B2E]">
               <User className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-[13.5px] font-bold text-[#0B131E]">Client Details</h2>
+              <h2 className="text-[13.5px] font-bold text-[#13221C]">Client Details</h2>
               <p className="truncate text-[11px] text-slate-500">
                 {invoice.client.company || invoice.client.name || 'Add bill-to client'}
                 {invoice.client.country === 'Outside India'
@@ -387,7 +388,7 @@ export function InvoiceForm({
         </button>
 
         {!collapsed.client && (
-          <div className="border-t border-slate-900/[0.06] px-4 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="border-t border-[#C8D6CE] px-4 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Country Toggle */}
             <div className="sm:col-span-2">
               <span className="td-label">Client Location</span>
@@ -403,15 +404,15 @@ export function InvoiceForm({
                       className={`btn-press flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold cursor-pointer ${
                         active
                           ? loc === 'Outside India'
-                            ? 'border-[#B45309] bg-[#FFFBEB] text-[#92400E] shadow-xs'
-                            : 'border-[#0F5132] bg-[#0F5132]/[0.07] text-[#0F5132] shadow-xs'
-                          : 'border-slate-900/[0.1] bg-white text-slate-600 hover:bg-[#FBFaf7]'
+                            ? 'border-[#0F4C3A] bg-[#E6F2EC] text-[#0B3B2E] shadow-xs'
+                            : 'border-[#0F4C3A] bg-[#CFE5DA] text-[#0B3B2E] shadow-xs'
+                          : 'border-[#C8D6CE] bg-white text-slate-600 hover:bg-[#FFFFFF]'
                       }`}
                     >
                       {loc === 'Outside India' ? <Globe className="h-3.5 w-3.5" /> : <Building2 className="h-3.5 w-3.5" />}
                       {loc}
                       {loc === 'Outside India' && (
-                        <span className="rounded bg-[#B45309]/15 px-1 py-0.5 font-ledger text-[9px] font-bold text-[#92400E]">
+                        <span className="rounded bg-[#0F4C3A]/15 px-1 py-0.5 font-ledger text-[9px] font-bold text-[#0B3B2E]">
                           0%
                         </span>
                       )}
@@ -442,6 +443,19 @@ export function InvoiceForm({
                 placeholder="e.g., NovaStack Pvt Ltd"
                 className="td-input"
               />
+            </div>
+            <div>
+              <label htmlFor="client-phone" className="td-label">Client WhatsApp / Phone (Optional)</label>
+              <input
+                id="client-phone"
+                type="tel"
+                value={invoice.client.phone}
+                onChange={(e) => updateClient('phone', e.target.value)}
+                placeholder="+91 98765 43210"
+                autoComplete="tel"
+                className="td-input"
+              />
+              <p className="mt-1 text-xs text-slate-500">Include country code for a direct WhatsApp link.</p>
             </div>
 
             {invoice.client.country === 'India' ? (
@@ -499,8 +513,8 @@ export function InvoiceForm({
                     className="td-input td-input-mono"
                   />
                 </div>
-                <div className="sm:col-span-2 rounded-xl border border-[#B45309]/25 bg-[#FFFBEB] p-3">
-                  <label htmlFor="lut-number" className="td-label text-[#92400E]">
+                <div className="sm:col-span-2 rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] p-3">
+                  <label htmlFor="lut-number" className="td-label text-[#0B3B2E]">
                     LUT Number / ARN (Export Declaration)
                   </label>
                   <input
@@ -547,26 +561,107 @@ export function InvoiceForm({
                 className="td-input"
               />
             </div>
+            <div className="sm:col-span-2 rounded-xl border border-[#C8D6CE] bg-white p-3.5">
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={invoice.recurring.enabled}
+                  onChange={(event) => onChange((previous) => ({
+                    ...previous,
+                    recurring: {
+                      ...previous.recurring,
+                      enabled: event.target.checked,
+                      nextRunDate: event.target.checked
+                        ? previous.recurring.nextRunDate || previous.meta.invoiceDate
+                        : previous.recurring.nextRunDate,
+                    },
+                    updatedAt: new Date().toISOString(),
+                  }))}
+                  className="mt-1 h-4 w-4 accent-[#0F4C3A]"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-[#13221C]">Recurring invoice</span>
+                  <span className="mt-0.5 block text-sm text-slate-600">
+                    Keep this invoice as a reusable schedule for a retainer client.
+                  </span>
+                </span>
+              </label>
+
+              {invoice.recurring.enabled && (
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="recurring-frequency" className="td-label">Frequency</label>
+                    <select
+                      id="recurring-frequency"
+                      value={invoice.recurring.frequency}
+                      onChange={(event) => onChange((previous) => ({
+                        ...previous,
+                        recurring: {
+                          ...previous.recurring,
+                          frequency: event.target.value as InvoiceData['recurring']['frequency'],
+                        },
+                        updatedAt: new Date().toISOString(),
+                      }))}
+                      className="td-input"
+                    >
+                      <option value="monthly">Monthly</option>
+                      <option value="quarterly">Quarterly</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="recurring-next-run-date" className="td-label">Next run date</label>
+                    <input
+                      id="recurring-next-run-date"
+                      type="date"
+                      required
+                      value={invoice.recurring.nextRunDate}
+                      onChange={(event) => onChange((previous) => ({
+                        ...previous,
+                        recurring: { ...previous.recurring, nextRunDate: event.target.value },
+                        updatedAt: new Date().toISOString(),
+                      }))}
+                      className="td-input"
+                    />
+                  </div>
+                  <label className="sm:col-span-2 flex items-center gap-2 text-sm font-medium text-[#3F524A]">
+                    <input
+                      type="checkbox"
+                      checked={invoice.recurring.autoIncrementNumber}
+                      onChange={(event) => onChange((previous) => ({
+                        ...previous,
+                        recurring: {
+                          ...previous.recurring,
+                          autoIncrementNumber: event.target.checked,
+                        },
+                        updatedAt: new Date().toISOString(),
+                      }))}
+                      className="h-4 w-4 accent-[#0F4C3A]"
+                    />
+                    Automatically increment invoice number
+                  </label>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </section>
 
       {/* 3. Line Items Accordion */}
-      <section className="surface-card rounded-2xl">
+      <section className="surface-card card-pop rounded-2xl">
         <button
           type="button"
           onClick={() => toggleSection('items')}
-          className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FBFaf7] rounded-t-2xl transition-colors cursor-pointer"
+          className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FFFFFF] rounded-t-2xl transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0F5132]/[0.08] text-[#0F5132]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#CFE5DA] text-[#0B3B2E]">
               <Hash className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-[13.5px] font-bold text-[#0B131E]">Line Items</h2>
+              <h2 className="text-[13.5px] font-bold text-[#13221C]">Line Items</h2>
               <p className="text-[11px] text-slate-500">
                 {invoice.items.length} {invoice.items.length === 1 ? 'item' : 'items'} · Subtotal{' '}
-                <span className="font-ledger font-semibold text-[#0B131E]">
+                <span className="font-ledger font-semibold text-[#13221C]">
                   {formatCurrency(totals.subtotal, invoice.meta.currency)}
                 </span>
               </p>
@@ -586,7 +681,7 @@ export function InvoiceForm({
         </button>
 
         {!collapsed.items && (
-          <div className="border-t border-slate-900/[0.06] p-4 space-y-3">
+          <div className="border-t border-[#C8D6CE] p-4 space-y-3">
             {invoice.items.map((item, idx) => {
               const calc = totals.lineItems[idx];
               const isSacOpen = openSacRowId === item.id;
@@ -594,7 +689,7 @@ export function InvoiceForm({
               return (
                 <div
                   key={item.id}
-                  className="relative rounded-xl border border-slate-900/[0.09] bg-[#FBFaf7] p-3 space-y-2.5"
+                  className="line-item-hover relative rounded-xl border border-[#C8D6CE] bg-[#FFFFFF] p-3 space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1">
@@ -614,7 +709,7 @@ export function InvoiceForm({
                       <button
                         type="button"
                         onClick={() => duplicateLineItem(item)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-[#0B131E] cursor-pointer"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-[#13221C] cursor-pointer"
                         title="Duplicate item"
                         aria-label="Duplicate item"
                       >
@@ -623,7 +718,7 @@ export function InvoiceForm({
                       <button
                         type="button"
                         onClick={() => removeLineItem(item.id)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-[#E6F2EC] hover:text-[#0F4C3A] cursor-pointer"
                         title="Remove item"
                         aria-label="Remove item"
                       >
@@ -655,7 +750,7 @@ export function InvoiceForm({
                         </button>
                       </div>
                       {isSacOpen && (
-                        <div className="absolute left-0 right-0 z-30 mt-1 max-h-52 overflow-y-auto custom-scrollbar rounded-xl border border-slate-900/[0.1] bg-white shadow-2xl py-1 animate-fade-in">
+                        <div className="absolute left-0 right-0 z-30 mt-1 max-h-52 overflow-y-auto custom-scrollbar rounded-xl border border-[#C8D6CE] bg-white shadow-2xl py-1 animate-fade-in">
                           {COMMON_SAC_CODES.map((sac) => (
                             <button
                               key={sac.code}
@@ -665,9 +760,9 @@ export function InvoiceForm({
                                 updateLineItem(item.id, 'gstRate', sac.defaultGst);
                                 setOpenSacRowId(null);
                               }}
-                              className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-[#0F5132]/[0.06] cursor-pointer"
+                              className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-[#CFE5DA] cursor-pointer"
                             >
-                              <span className="font-ledger font-semibold text-[#0F5132]">{sac.code}</span>
+                              <span className="font-ledger font-semibold text-[#0B3B2E]">{sac.code}</span>
                               <span className="truncate text-slate-600 flex-1">{sac.label}</span>
                             </button>
                           ))}
@@ -706,7 +801,7 @@ export function InvoiceForm({
                     <div className="col-span-2 sm:col-span-3">
                       <label htmlFor={`item-gst-${item.id}`} className="td-label">GST Rate</label>
                       {totals.taxMode === 'export' ? (
-                        <div className="flex h-[34px] items-center justify-center rounded-[0.55rem] border border-[#B45309]/25 bg-[#FFFBEB] font-ledger text-[11px] font-semibold text-[#92400E]">
+                        <div className="flex h-[48px] items-center justify-center rounded-[0.55rem] border border-[#0F4C3A]/25 bg-[#E6F2EC] font-ledger text-[11px] font-semibold text-[#0B3B2E]">
                           0% LUT
                         </div>
                       ) : (
@@ -729,11 +824,11 @@ export function InvoiceForm({
                   <div className="flex items-center justify-between border-t border-slate-200/70 pt-2 text-[11px] text-slate-500">
                     <span>
                       Taxable:{' '}
-                      <strong className="font-ledger text-[#0B131E]">
+                      <strong className="font-ledger text-[#13221C]">
                         {formatCurrency(calc?.taxableAmount || 0, invoice.meta.currency)}
                       </strong>
                     </span>
-                    <span className="font-ledger font-semibold text-[#0F5132]">
+                    <span className="font-ledger font-semibold text-[#0B3B2E]">
                       {formatCurrency(calc?.totalAmount || 0, invoice.meta.currency)}
                     </span>
                   </div>
@@ -745,7 +840,7 @@ export function InvoiceForm({
               type="button"
               id="btn-add-line-item"
               onClick={addLineItem}
-              className="btn-press flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#0F5132]/35 bg-[#0F5132]/[0.04] py-2.5 text-xs font-semibold text-[#0F5132] hover:bg-[#0F5132]/[0.08] cursor-pointer"
+              className="btn-press flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#0F4C3A]/35 bg-[#CFE5DA] py-2.5 text-xs font-semibold text-[#0B3B2E] hover:bg-[#CFE5DA] cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               Add Line Item
@@ -755,18 +850,18 @@ export function InvoiceForm({
       </section>
 
       {/* 4. Tax & TDS Accordion */}
-      <section className="surface-card rounded-2xl overflow-hidden">
+      <section className="surface-card card-pop rounded-2xl overflow-hidden">
         <button
           type="button"
           onClick={() => toggleSection('tax')}
-          className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FBFaf7] transition-colors cursor-pointer"
+          className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FFFFFF] transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#B45309]/[0.1] text-[#B45309]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0F4C3A]/[0.1] text-[#0F4C3A]">
               <Wallet className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-[13.5px] font-bold text-[#0B131E]">Tax &amp; TDS Deductions</h2>
+              <h2 className="text-[13.5px] font-bold text-[#13221C]">Tax &amp; TDS Deductions</h2>
               <p className="text-[11px] text-slate-500">
                 {invoice.tds.enabled
                   ? `TDS ${totals.tdsRate}% active · -${formatCurrency(totals.tdsAmount, invoice.meta.currency)}`
@@ -782,10 +877,10 @@ export function InvoiceForm({
         </button>
 
         {!collapsed.tax && (
-          <div className="border-t border-slate-900/[0.06] px-4 py-4 space-y-3.5">
+          <div className="border-t border-[#C8D6CE] px-4 py-4 space-y-3.5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-[#0B131E]">Client deducts TDS?</div>
+                <div className="text-xs font-bold text-[#13221C]">Client deducts TDS?</div>
                 <div className="text-[11px] text-slate-500">
                   Computed on taxable subtotal per CBDT Circular 23/2017.
                 </div>
@@ -803,7 +898,7 @@ export function InvoiceForm({
                   }))
                 }
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors ${
-                  invoice.tds.enabled ? 'bg-[#0F5132]' : 'bg-slate-300'
+                  invoice.tds.enabled ? 'bg-[#0F4C3A]' : 'bg-slate-300'
                 }`}
               >
                 <span
@@ -815,7 +910,7 @@ export function InvoiceForm({
             </div>
 
             {invoice.tds.enabled && (
-              <div className="rounded-xl border border-[#B45309]/25 bg-[#FFFBEB] p-3 space-y-2.5 animate-fade-in">
+              <div className="rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] p-3 space-y-2.5 animate-fade-in">
                 <div className="grid grid-cols-3 gap-2">
                   {TDS_PRESETS.map((preset) => {
                     const active = invoice.tds.section === preset.section && invoice.tds.rate === preset.rate;
@@ -826,8 +921,8 @@ export function InvoiceForm({
                         onClick={() => handleTdsPreset(preset.section, preset.rate)}
                         className={`btn-press rounded-lg border px-2 py-2 text-left cursor-pointer ${
                           active
-                            ? 'border-[#B45309] bg-white text-[#0B131E] shadow-xs ring-1 ring-[#B45309]/25'
-                            : 'border-[#B45309]/20 bg-white/60 text-slate-700 hover:bg-white'
+                            ? 'border-[#0F4C3A] bg-white text-[#13221C] shadow-xs ring-1 ring-[#0F4C3A]/25'
+                            : 'border-[#0F4C3A]/20 bg-[#FFFFFF]/60 text-slate-700 hover:bg-[#FFFFFF]'
                         }`}
                       >
                         <div className="font-ledger text-[11px] font-bold">{preset.shortLabel}</div>
@@ -840,7 +935,7 @@ export function InvoiceForm({
                 </div>
                 <div className="flex items-center justify-between text-xs pt-0.5">
                   <div className="flex items-center gap-2">
-                    <label htmlFor="custom-tds-rate" className="font-medium text-[#92400E]">Custom %</label>
+                    <label htmlFor="custom-tds-rate" className="font-medium text-[#0B3B2E]">Custom %</label>
                     <input
                       id="custom-tds-rate"
                       type="number"
@@ -856,10 +951,10 @@ export function InvoiceForm({
                           updatedAt: new Date().toISOString(),
                         }));
                       }}
-                      className="td-input td-input-mono w-20 py-1 bg-white"
+                      className="td-input td-input-mono w-20 py-2 bg-white"
                     />
                   </div>
-                  <span className="font-ledger font-bold text-[#92400E]">
+                  <span className="font-ledger font-bold text-[#0B3B2E]">
                     -{formatCurrency(totals.tdsAmount, invoice.meta.currency)}
                   </span>
                 </div>
@@ -870,18 +965,18 @@ export function InvoiceForm({
       </section>
 
       {/* 5. UPI QR, Bank & Notes Accordion */}
-      <section className="surface-card rounded-2xl overflow-hidden">
+      <section className="surface-card card-pop rounded-2xl overflow-hidden">
         <button
           type="button"
           onClick={() => toggleSection('upi')}
-          className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FBFaf7] transition-colors cursor-pointer"
+          className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FFFFFF] transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0F5132]/[0.08] text-[#0F5132]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#CFE5DA] text-[#0B3B2E]">
               <QrCode className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-[13.5px] font-bold text-[#0B131E]">UPI QR, Bank &amp; Notes</h2>
+              <h2 className="text-[13.5px] font-bold text-[#13221C]">UPI QR, Bank &amp; Notes</h2>
               <p className="truncate text-[11px] text-slate-500">
                 {invoice.sender.upiId ? `UPI: ${invoice.sender.upiId}` : 'Add UPI ID for scannable QR'}
               </p>
@@ -895,7 +990,7 @@ export function InvoiceForm({
         </button>
 
         {!collapsed.upi && (
-          <div className="border-t border-slate-900/[0.06] px-4 py-4 space-y-3">
+          <div className="border-t border-[#C8D6CE] px-4 py-4 space-y-3">
             <div>
               <label htmlFor="sender-upi" className="td-label">
                 UPI ID (Dynamic QR for INR Invoices)
@@ -917,7 +1012,7 @@ export function InvoiceForm({
                 value={invoice.sender.bankDetails}
                 onChange={(e) => updateSender('bankDetails', e.target.value)}
                 placeholder="Bank Name · A/C · IFSC"
-                className="td-input resize-none td-input-mono text-xs"
+                className="td-input resize-none td-input-mono"
               />
             </div>
             <div>

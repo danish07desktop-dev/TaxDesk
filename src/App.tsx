@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from '@supabase/supabase-js';
 import { Footer } from './components/Footer';
 import { AuthModal, type AuthMode } from './components/AuthModal';
 import { GuidesPage } from './components/GuidesPage';
@@ -7,18 +8,34 @@ import { InvoiceStudio } from './components/InvoiceStudio';
 import { LegalPage } from './components/LegalPage';
 import { Navbar } from './components/Navbar';
 import { PricingPage } from './components/PricingPage';
+import { ProFeatureModal } from './components/ProFeatureModal';
 import { RateCalculator } from './components/RateCalculator';
 import { Toast, type ToastMessage } from './components/Toast';
 import { createBlankInvoice, createSampleInvoice } from './data/indiaTaxData';
-import type { AppRoute, InvoiceData, SavedDraftSummary, TaxMode } from './types/invoice';
-import { buildWhatsAppMessage, incrementInvoiceNumber } from './utils/formatters';
 import {
-  loadCurrentInvoice,
-  loadSavedDrafts,
-  loadSenderProfile,
+  createInvoiceDraft,
+  deleteInvoiceDraft,
+  listInvoiceDrafts,
+  readCurrentInvoice,
+  readRateCalculation,
   saveCurrentInvoice,
-  saveDraftsList,
-} from './utils/storage';
+  saveRateCalculation,
+  updateInvoiceDraft,
+} from './lib/database';
+import { fetchUserProfile, getSupabaseClient, getSupabaseConfigurationError } from './lib/supabase';
+import type { UserProfile } from './types/auth';
+import type {
+  AppRoute,
+  InvoiceData,
+  RateCalculatorInputs,
+  SavedDraftSummary,
+  TaxMode,
+} from './types/invoice';
+import { buildWhatsAppMessage, incrementInvoiceNumber } from './utils/formatters';
+import { getEffectiveInvoiceStatus, normalizeInvoicePaymentFields, todayIsoDate } from './utils/invoicePayments';
+import { createNextRecurringInvoice } from './utils/recurringInvoices';
+import { usePlan } from './hooks/usePlan';
+import { clearLegacyWorkspace, readLegacyWorkspace, type LegacyWorkspaceData } from './utils/storage';
 import { calculateInvoiceTotals, determineTaxMode } from './utils/taxCalculations';
 
 const VALID_ROUTES: AppRoute[] = [
@@ -29,7 +46,70 @@ const VALID_ROUTES: AppRoute[] = [
   '/pricing',
   '/privacy-policy',
   '/terms-of-service',
+  '/reset-password',
 ];
+
+type WorkspaceStatus = 'loading' | 'ready' | 'error' | 'import-pending';
+const FREE_INVOICE_LIMIT = 5;
+
+const DEFAULT_RATE_INPUTS: RateCalculatorInputs = {
+  desiredTakeHome: 150000,
+  billableHoursPerMonth: 100,
+  monthlyExpenses: 18000,
+  taxBufferPercent: 20,
+  tdsPercent: 10,
+  hoursPerDay: 6,
+};
+
+interface LoadedWorkspace {
+  invoice: InvoiceData | null;
+  drafts: SavedDraftSummary[];
+  rateInputs: RateCalculatorInputs | null;
+}
+
+interface GuestWorkspaceSnapshot {
+  invoice: InvoiceData;
+  drafts: SavedDraftSummary[];
+  rateInputs: RateCalculatorInputs;
+  invoiceChanged: boolean;
+  draftsChanged: boolean;
+  rateInputsChanged: boolean;
+}
+
+interface PendingWorkspaceImport {
+  ownerId: string;
+  cloud: LoadedWorkspace;
+  legacy: LegacyWorkspaceData | null;
+  legacyError: string | null;
+  guest: GuestWorkspaceSnapshot | null;
+  importId: string;
+}
+
+function createDraftSummary(invoice: InvoiceData, id: string): SavedDraftSummary {
+  const normalizedInvoice = normalizeInvoicePaymentFields(invoice);
+  const totals = calculateInvoiceTotals(normalizedInvoice);
+  const status = getEffectiveInvoiceStatus(normalizedInvoice, totals.netPayable);
+  const data = { ...normalizedInvoice, status };
+  return {
+    id,
+    invoiceNumber: normalizedInvoice.meta.invoiceNumber || 'Untitled',
+    clientLabel: normalizedInvoice.client.company || normalizedInvoice.client.name || 'No client name',
+    status,
+    amountPaid: normalizedInvoice.amountPaid,
+    dueDate: normalizedInvoice.dueDate,
+    ...(normalizedInvoice.paidAt ? { paidAt: normalizedInvoice.paidAt } : {}),
+    ...(normalizedInvoice.lastRemindedAt ? { lastRemindedAt: normalizedInvoice.lastRemindedAt } : {}),
+    reminderCount: normalizedInvoice.reminderCount,
+    netPayable: totals.netPayable,
+    currency: normalizedInvoice.meta.currency,
+    updatedAt: new Date().toISOString(),
+    data: JSON.parse(JSON.stringify(data)) as InvoiceData,
+  };
+}
+
+function isFreePlanLimitError(error: unknown): boolean {
+  return error instanceof Error && error.message.includes('Free plan limit reached');
+}
 
 function readInitialRoute(): AppRoute {
   if (typeof window === 'undefined') return '/';
@@ -40,42 +120,103 @@ function readInitialRoute(): AppRoute {
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>(() => readInitialRoute());
-  const [invoice, setInvoice] = useState<InvoiceData>(() => {
-    const saved = loadCurrentInvoice();
-    if (saved) {
-      return {
-        ...saved,
-        status: saved.status || 'draft',
-        template: saved.template || 'classic',
-      };
-    }
-    const senderOnly = loadSenderProfile();
-    const sample = createSampleInvoice();
-    if (senderOnly && senderOnly.businessName) {
-      return { ...sample, sender: { ...sample.sender, ...senderOnly } };
-    }
-    return sample;
-  });
-  const [drafts, setDrafts] = useState<SavedDraftSummary[]>(() => loadSavedDrafts());
+  const [invoice, setInvoice] = useState<InvoiceData>(() => createBlankInvoice());
+  const [drafts, setDrafts] = useState<SavedDraftSummary[]>([]);
+  const [rateInputs, setRateInputs] = useState<RateCalculatorInputs>(DEFAULT_RATE_INPUTS);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(() =>
+    readInitialRoute() === '/reset-password' ? 'reset' : null
+  );
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authProfile, setAuthProfile] = useState<UserProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authSuccessMessage, setAuthSuccessMessage] = useState<string | null>(null);
+  const [workspaceStatus, setWorkspaceStatus] = useState<WorkspaceStatus>('loading');
+  const [workspaceOwnerId, setWorkspaceOwnerId] = useState<string | null>(null);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [workspaceRetry, setWorkspaceRetry] = useState(0);
+  const [pendingImport, setPendingImport] = useState<PendingWorkspaceImport | null>(null);
+  const [importLoading, setImportLoading] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [hasSavedInvoice, setHasSavedInvoice] = useState(false);
+  const [invoiceDirty, setInvoiceDirty] = useState(false);
+  const [invoiceSaveStatus, setInvoiceSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [invoiceSaveError, setInvoiceSaveError] = useState<string | null>(null);
+  const [invoiceSaveRetry, setInvoiceSaveRetry] = useState(0);
+  const [draftSaving, setDraftSaving] = useState(false);
+  const [rateInputsDirty, setRateInputsDirty] = useState(false);
+  const [rateSaveStatus, setRateSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [rateSaveError, setRateSaveError] = useState<string | null>(null);
+  const [rateSaveRetry, setRateSaveRetry] = useState(0);
+  const [hasSavedRateInputs, setHasSavedRateInputs] = useState(false);
+  const [hasWorkspaceChanges, setHasWorkspaceChanges] = useState(false);
+  const [planLimitReached, setPlanLimitReached] = useState(false);
+  const [proFeatureNotice, setProFeatureNotice] = useState<string | null>(null);
   const closeAuthModal = useCallback(() => setAuthMode(null), []);
   const toastTimerRef = useRef<number | null>(null);
+  const toastExitTimerRef = useRef<number | null>(null);
   const lastTaxModeRef = useRef<TaxMode>(determineTaxMode(invoice));
+  const guestWorkspaceEditedRef = useRef(false);
+  const guestInvoiceChangedRef = useRef(false);
+  const guestDraftsChangedRef = useRef(false);
+  const guestRateInputsChangedRef = useRef(false);
+  const invoiceSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const rateSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const draftPaymentUpdatesRef = useRef(new Set<string>());
+  const reminderUpdatesRef = useRef(new Set<string>());
+  const invoiceSaveSequenceRef = useRef(0);
+  const rateSaveSequenceRef = useRef(0);
+  const workspaceSnapshotRef = useRef({ invoice, drafts, rateInputs });
 
   const totals = useMemo(() => calculateInvoiceTotals(invoice), [invoice]);
+  const supabase = useMemo(() => getSupabaseClient(), []);
+  const supabaseConfigurationError = getSupabaseConfigurationError();
+  const authUserId = authUser?.id ?? null;
+  const currentProfile =
+    authUser !== null && authProfile !== null && authProfile.id === authUser.id ? authProfile : null;
+  const { plan, isPro } = usePlan(currentProfile?.plan ?? null);
+  const unlimitedPlan = isPro;
+  const savedInvoiceCount = drafts.length + Number(hasSavedInvoice);
+  const atFreePlanLimit = !unlimitedPlan && savedInvoiceCount >= FREE_INVOICE_LIMIT;
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    if (toastExitTimerRef.current !== null) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setToast(null);
+      return;
+    }
+
+    setToast((current) => current ? { ...current, isExiting: true } : null);
+    toastExitTimerRef.current = window.setTimeout(() => {
+      toastExitTimerRef.current = null;
+      setToast(null);
+    }, 180);
+  }, []);
 
   const notify = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'success') => {
-      if (toastTimerRef.current) {
+      if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
       }
-      setToast({ id: Date.now(), text, tone });
-      toastTimerRef.current = window.setTimeout(() => {
-        setToast(null);
-      }, 3400);
+      if (toastExitTimerRef.current !== null) {
+        window.clearTimeout(toastExitTimerRef.current);
+        toastExitTimerRef.current = null;
+      }
+
+      setToast({ id: Date.now(), text, tone, isExiting: false });
+      toastTimerRef.current = window.setTimeout(dismissToast, 3400);
     },
-    []
+    [dismissToast]
   );
 
   const navigate = useCallback((target: AppRoute) => {
@@ -86,26 +227,495 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const openAuthModal = useCallback((mode: AuthMode) => {
+    setAuthError(null);
+    setAuthSuccessMessage(null);
+    setAuthMode(mode);
+  }, []);
+
+  const requireProFeature = useCallback((feature: string) => {
+    setProFeatureNotice(feature);
+  }, []);
+
+  const clearAuthFeedback = useCallback(() => {
+    setAuthError(null);
+    setAuthSuccessMessage(null);
+  }, []);
+
+  const updateInvoice = useCallback((updater: (previous: InvoiceData) => InvoiceData) => {
+    setInvoice(updater);
+    if (authUserId) {
+      setInvoiceDirty(true);
+      setInvoiceSaveStatus('idle');
+      setInvoiceSaveError(null);
+    } else {
+      guestWorkspaceEditedRef.current = true;
+      guestInvoiceChangedRef.current = true;
+      setHasWorkspaceChanges(true);
+    }
+  }, [authUserId]);
+
+  const updateRateInput = useCallback((field: keyof RateCalculatorInputs, value: number) => {
+    setRateInputs((previous) => ({ ...previous, [field]: value }));
+    if (authUserId) {
+      setRateInputsDirty(true);
+      setRateSaveStatus('idle');
+      setRateSaveError(null);
+    } else {
+      guestWorkspaceEditedRef.current = true;
+      guestRateInputsChangedRef.current = true;
+      setHasWorkspaceChanges(true);
+    }
+  }, [authUserId]);
+
+  const applyLoadedWorkspace = useCallback((ownerId: string | null, data: LoadedWorkspace) => {
+    setInvoice(data.invoice ?? createBlankInvoice());
+    setDrafts(data.drafts);
+    setRateInputs(data.rateInputs ?? DEFAULT_RATE_INPUTS);
+    setHasSavedInvoice(data.invoice !== null);
+    setHasSavedRateInputs(data.rateInputs !== null);
+    setInvoiceDirty(false);
+    setInvoiceSaveStatus('idle');
+    setInvoiceSaveError(null);
+    setRateInputsDirty(false);
+    setRateSaveStatus('idle');
+    setRateSaveError(null);
+    setHasWorkspaceChanges(false);
+    setPlanLimitReached(false);
+    guestWorkspaceEditedRef.current = false;
+    guestInvoiceChangedRef.current = false;
+    guestDraftsChangedRef.current = false;
+    guestRateInputsChangedRef.current = false;
+    setWorkspaceOwnerId(ownerId);
+    setWorkspaceError(null);
+    setPendingImport(null);
+    setWorkspaceStatus('ready');
+  }, []);
+
+  const handleAuthSubmit = useCallback(async (mode: AuthMode, email: string, password: string) => {
+    setAuthLoading(true);
+    clearAuthFeedback();
+
+    const client = getSupabaseClient();
+    if (!client) {
+      setAuthError(getSupabaseConfigurationError() ?? 'Supabase authentication is unavailable.');
+      setAuthLoading(false);
+      return;
+    }
+
+    try {
+      if (mode === 'forgot') {
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: new URL('/reset-password', window.location.origin).toString(),
+        });
+        if (error) {
+          setAuthError(error.message);
+        } else {
+          setAuthSuccessMessage('If an account exists for that email, a password reset link is on its way.');
+        }
+        return;
+      }
+
+      if (mode === 'reset') {
+        const { error } = await client.auth.updateUser({ password });
+        if (error) {
+          setAuthError(error.message);
+          return;
+        }
+        setAuthMode(null);
+        navigate('/invoices');
+        notify('Password updated successfully.', 'success');
+        return;
+      }
+
+      if (mode === 'signup') {
+        const { data, error } = await client.auth.signUp({ email, password });
+        if (error) {
+          setAuthError(error.message);
+          return;
+        }
+
+        if (data.session) {
+          setAuthUser(data.session.user);
+          setAuthMode(null);
+        } else {
+          setAuthSuccessMessage('Check your email for a confirmation link, then return here to log in.');
+        }
+        return;
+      }
+
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) {
+        setAuthError(error.message);
+        return;
+      }
+
+      if (!data.session) {
+        setAuthError('Sign in did not create a session. Please try again.');
+        return;
+      }
+
+      setAuthUser(data.session.user);
+      setAuthMode(null);
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Authentication failed. Please try again.');
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [clearAuthFeedback, navigate, notify]);
+
+  const handleSignOut = useCallback(async () => {
+    setAuthLoading(true);
+    clearAuthFeedback();
+
+    if (draftSaving) {
+      setAuthError('Wait for the draft operation to finish before signing out.');
+      setAuthMode('login');
+      setAuthLoading(false);
+      return;
+    }
+
+    const client = getSupabaseClient();
+    if (!client) {
+      setAuthError(getSupabaseConfigurationError() ?? 'Supabase authentication is unavailable.');
+      setAuthMode('login');
+      setAuthLoading(false);
+      return;
+    }
+
+    let activeSave: 'invoice' | 'rate' | null = null;
+    try {
+      if (authUserId) {
+        await invoiceSaveQueueRef.current;
+        if (invoiceDirty) {
+          activeSave = 'invoice';
+          await saveCurrentInvoice(authUserId, invoice);
+          setInvoiceDirty(false);
+          setHasSavedInvoice(true);
+          setInvoiceSaveStatus('saved');
+          activeSave = null;
+        }
+
+        await rateSaveQueueRef.current;
+        if (rateInputsDirty) {
+          activeSave = 'rate';
+          await saveRateCalculation(authUserId, rateInputs);
+          setRateInputsDirty(false);
+          setHasSavedRateInputs(true);
+          setRateSaveStatus('saved');
+          activeSave = null;
+        }
+      }
+
+      const { error } = await client.auth.signOut();
+      if (error) {
+        setAuthError(error.message);
+        setAuthMode('login');
+        return;
+      }
+
+      setAuthUser(null);
+      setAuthMode(null);
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : 'Could not save your workspace before signing out.';
+      if (isFreePlanLimitError(error)) {
+        setPlanLimitReached(true);
+        if (activeSave === 'invoice') setInvoiceSaveStatus('idle');
+      } else if (activeSave === 'rate') {
+        setRateSaveStatus('error');
+        setRateSaveError(message);
+      } else if (activeSave === 'invoice') {
+        setInvoiceSaveStatus('error');
+        setInvoiceSaveError(message);
+      }
+      setAuthError(message);
+      setAuthMode('login');
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [authUserId, clearAuthFeedback, draftSaving, invoice, invoiceDirty, rateInputs, rateInputsDirty]);
+
   useEffect(() => {
     const handlePop = () => {
-      setRoute(readInitialRoute());
+      const nextRoute = readInitialRoute();
+      setRoute(nextRoute);
+      if (nextRoute === '/reset-password') setAuthMode('reset');
     };
     window.addEventListener('popstate', handlePop);
     return () => window.removeEventListener('popstate', handlePop);
   }, []);
 
   useEffect(() => {
-    saveCurrentInvoice(invoice);
-  }, [invoice]);
+    if (!supabase) {
+      setAuthReady(true);
+      return;
+    }
+
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      setAuthUser(session?.user ?? null);
+      setAuthReady(true);
+      if (event === 'PASSWORD_RECOVERY') {
+        setRoute('/reset-password');
+        window.history.replaceState({}, '', '/reset-password');
+        setAuthError(null);
+        setAuthSuccessMessage(null);
+        setAuthMode('reset');
+      }
+    });
+
+    void supabase.auth.getSession().then(
+      ({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setAuthError(error.message);
+        } else {
+          setAuthUser(data.session?.user ?? null);
+        }
+        setAuthReady(true);
+      },
+      (error: unknown) => {
+        if (!active) return;
+        setAuthError(error instanceof Error ? error.message : 'Could not restore your sign-in session.');
+        setAuthReady(true);
+      }
+    );
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
 
   useEffect(() => {
-    saveDraftsList(drafts);
-  }, [drafts]);
+    workspaceSnapshotRef.current = { invoice, drafts, rateInputs };
+  }, [drafts, invoice, rateInputs]);
+
+  useEffect(() => {
+    if (!authReady) return;
+    let active = true;
+
+    setWorkspaceError(null);
+    setImportError(null);
+    setPendingImport(null);
+    setInvoiceDirty(false);
+    setRateInputsDirty(false);
+    setInvoiceSaveStatus('idle');
+    setRateSaveStatus('idle');
+
+    if (!authUserId) {
+      applyLoadedWorkspace(null, { invoice: null, drafts: [], rateInputs: null });
+      return () => {
+        active = false;
+      };
+    }
+
+    const guestChanged = guestWorkspaceEditedRef.current;
+    const guest = guestChanged
+      ? {
+          ...workspaceSnapshotRef.current,
+          invoiceChanged: guestInvoiceChangedRef.current,
+          draftsChanged: guestDraftsChangedRef.current,
+          rateInputsChanged: guestRateInputsChangedRef.current,
+        }
+      : null;
+
+    setWorkspaceOwnerId(authUserId);
+    setWorkspaceStatus('loading');
+
+    void Promise.all([
+      readCurrentInvoice(authUserId),
+      listInvoiceDrafts(authUserId),
+      readRateCalculation(authUserId),
+    ])
+      .then(([cloudInvoice, cloudDrafts, cloudRateInputs]) => {
+        if (!active) return;
+        const cloud: LoadedWorkspace = {
+          invoice: cloudInvoice,
+          drafts: cloudDrafts,
+          rateInputs: cloudRateInputs,
+        };
+        let legacy: LegacyWorkspaceData | null = null;
+        let legacyError: string | null = null;
+        try {
+          legacy = readLegacyWorkspace();
+        } catch (error) {
+          legacyError = error instanceof Error ? error.message : 'Could not read browser-saved workspace data.';
+        }
+
+        if (guest || legacy?.hasData || legacyError) {
+          setPendingImport({
+            ownerId: authUserId,
+            cloud,
+            legacy,
+            legacyError,
+            guest,
+            importId: crypto.randomUUID(),
+          });
+          setWorkspaceStatus('import-pending');
+          return;
+        }
+
+        applyLoadedWorkspace(authUserId, cloud);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setWorkspaceError(error instanceof Error ? error.message : 'Could not load your workspace.');
+        setWorkspaceStatus('error');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [applyLoadedWorkspace, authReady, authUserId, workspaceRetry]);
+
+  useEffect(() => {
+    if (!authUser) {
+      setAuthProfile(null);
+      setProfileLoading(false);
+      setProfileError(null);
+      return;
+    }
+
+    let active = true;
+    setAuthProfile((profile) => profile?.id === authUser.id ? profile : null);
+    setProfileLoading(true);
+    setProfileError(null);
+
+    void fetchUserProfile(authUser.id)
+      .then((profile) => {
+        if (active) setAuthProfile(profile);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setAuthProfile(null);
+        setProfileError(error instanceof Error ? error.message : 'Could not load your profile.');
+      })
+      .finally(() => {
+        if (active) setProfileLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authUser]);
+
+  useEffect(() => {
+    if (
+      !authUserId
+      || workspaceOwnerId !== authUserId
+      || workspaceStatus !== 'ready'
+      || !invoiceDirty
+      || profileLoading
+    ) return;
+
+    if (!hasSavedInvoice && !unlimitedPlan && savedInvoiceCount >= FREE_INVOICE_LIMIT) {
+      setPlanLimitReached(true);
+      return;
+    }
+
+    const snapshot = invoice;
+    const sequence = ++invoiceSaveSequenceRef.current;
+    let active = true;
+    setInvoiceSaveStatus('saving');
+    const timer = window.setTimeout(() => {
+      const operation = invoiceSaveQueueRef.current.then(async () => {
+        await saveCurrentInvoice(authUserId, snapshot);
+      });
+      invoiceSaveQueueRef.current = operation.catch(() => undefined);
+      void operation.then(
+        () => {
+          if (!active || invoiceSaveSequenceRef.current !== sequence) return;
+          setHasSavedInvoice(true);
+          setInvoiceDirty(false);
+          setInvoiceSaveStatus('saved');
+          setInvoiceSaveError(null);
+          setPlanLimitReached(false);
+        },
+        (error: unknown) => {
+          if (!active || invoiceSaveSequenceRef.current !== sequence) return;
+          if (isFreePlanLimitError(error)) {
+            setPlanLimitReached(true);
+            setInvoiceSaveStatus('idle');
+            setInvoiceSaveError(null);
+          } else {
+            setInvoiceSaveStatus('error');
+            setInvoiceSaveError(error instanceof Error ? error.message : 'Could not save your invoice.');
+          }
+        }
+      );
+    }, 450);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      if (invoiceSaveSequenceRef.current === sequence) invoiceSaveSequenceRef.current += 1;
+    };
+  }, [
+    authUserId,
+    drafts.length,
+    hasSavedInvoice,
+    invoice,
+    invoiceDirty,
+    invoiceSaveRetry,
+    profileLoading,
+    savedInvoiceCount,
+    unlimitedPlan,
+    workspaceOwnerId,
+    workspaceStatus,
+  ]);
+
+  useEffect(() => {
+    if (
+      !authUserId
+      || workspaceOwnerId !== authUserId
+      || workspaceStatus !== 'ready'
+      || !rateInputsDirty
+    ) return;
+
+    const snapshot = rateInputs;
+    const sequence = ++rateSaveSequenceRef.current;
+    let active = true;
+    setRateSaveStatus('saving');
+    const timer = window.setTimeout(() => {
+      const operation = rateSaveQueueRef.current.then(async () => {
+        await saveRateCalculation(authUserId, snapshot);
+      });
+      rateSaveQueueRef.current = operation.catch(() => undefined);
+      void operation.then(
+        () => {
+          if (!active || rateSaveSequenceRef.current !== sequence) return;
+          setHasSavedRateInputs(true);
+          setRateInputsDirty(false);
+          setRateSaveStatus('saved');
+          setRateSaveError(null);
+        },
+        (error: unknown) => {
+          if (!active || rateSaveSequenceRef.current !== sequence) return;
+          setRateSaveStatus('error');
+          setRateSaveError(error instanceof Error ? error.message : 'Could not save your rate calculation.');
+        }
+      );
+    }, 450);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      if (rateSaveSequenceRef.current === sequence) rateSaveSequenceRef.current += 1;
+    };
+  }, [authUserId, rateInputs, rateInputsDirty, rateSaveRetry, workspaceOwnerId, workspaceStatus]);
 
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) {
         window.clearTimeout(toastTimerRef.current);
+      }
+      if (toastExitTimerRef.current !== null) {
+        window.clearTimeout(toastExitTimerRef.current);
+        toastExitTimerRef.current = null;
       }
     };
   }, []);
@@ -148,35 +758,456 @@ export function App() {
     }
   };
 
-  const handleSaveDraft = () => {
-    const draftId = `${invoice.meta.invoiceNumber || 'draft'}-${Date.now()}`;
-    const summary: SavedDraftSummary = {
-      id: draftId,
-      invoiceNumber: invoice.meta.invoiceNumber || 'Untitled',
-      clientLabel: invoice.client.company || invoice.client.name || 'No client name',
-      status: invoice.status || 'draft',
-      netPayable: totals.netPayable,
-      currency: invoice.meta.currency,
-      updatedAt: new Date().toISOString(),
-      data: JSON.parse(JSON.stringify(invoice)) as InvoiceData,
-    };
-    setDrafts((prev) => [summary, ...prev].slice(0, 15));
-    notify(`Saved draft ${summary.invoiceNumber} locally`, 'success');
+  const handleSaveDraft = async () => {
+    const summary = createDraftSummary(invoice, `guest-${Date.now()}`);
+    if (!authUserId) {
+      setDrafts((previous) => [summary, ...previous].slice(0, 15));
+      guestWorkspaceEditedRef.current = true;
+      guestDraftsChangedRef.current = true;
+      setHasWorkspaceChanges(true);
+      notify(`Saved temporary draft ${summary.invoiceNumber}`, 'success');
+      return;
+    }
+
+    if (profileLoading) {
+      notify('Loading your account plan. Please try saving again in a moment.', 'info');
+      return;
+    }
+    if (atFreePlanLimit) {
+      setPlanLimitReached(true);
+      return;
+    }
+
+    setDraftSaving(true);
+    try {
+      const payload = {
+        invoiceNumber: summary.invoiceNumber,
+        clientLabel: summary.clientLabel,
+        status: summary.status,
+        amountPaid: summary.amountPaid,
+        dueDate: summary.dueDate,
+        paidAt: summary.paidAt,
+        lastRemindedAt: summary.lastRemindedAt,
+        reminderCount: summary.reminderCount,
+        netPayable: summary.netPayable,
+        currency: summary.currency,
+        updatedAt: summary.updatedAt,
+        data: summary.data,
+      };
+      const saved = await createInvoiceDraft(authUserId, payload);
+      setDrafts((previous) => [saved, ...previous].slice(0, 15));
+      notify(`Saved draft ${saved.invoiceNumber} to your account`, 'success');
+    } catch (error) {
+      if (isFreePlanLimitError(error)) {
+        setPlanLimitReached(true);
+      } else {
+        notify(error instanceof Error ? error.message : 'Could not save your draft.', 'amber');
+      }
+    } finally {
+      setDraftSaving(false);
+    }
   };
 
   const handleLoadDraft = (draft: SavedDraftSummary) => {
-    setInvoice({
+    updateInvoice(() => ({
       ...(JSON.parse(JSON.stringify(draft.data)) as InvoiceData),
-      status: draft.data.status || 'draft',
+      status: draft.status,
+      amountPaid: draft.amountPaid,
+      dueDate: draft.dueDate,
+      ...(draft.paidAt ? { paidAt: draft.paidAt } : {}),
       template: draft.data.template || 'classic',
-    });
+    }));
     navigate('/invoices');
     notify(`Loaded draft ${draft.invoiceNumber}`, 'info');
   };
 
-  const handleDeleteDraft = (id: string) => {
-    setDrafts((prev) => prev.filter((d) => d.id !== id));
+  const handleGenerateNextInvoice = async (source: SavedDraftSummary) => {
+    if (!isPro) {
+      requireProFeature('Recurring invoice automation');
+      return;
+    }
+    const isCurrentInvoice = source.id === `current-${invoice.id}` && hasSavedInvoice;
+    const sourceDraft = drafts.find((draft) => draft.id === source.id);
+    if (!isCurrentInvoice && !sourceDraft) {
+      notify('This recurring invoice is no longer available. Reload the workspace and try again.', 'amber');
+      return;
+    }
+    if (!source.data.recurring.enabled) {
+      notify('Enable a recurring schedule before generating the next invoice.', 'info');
+      return;
+    }
+    if (profileLoading && authUserId) {
+      notify('Loading your account plan. Please try again in a moment.', 'info');
+      return;
+    }
+
+    let generated: ReturnType<typeof createNextRecurringInvoice>;
+    try {
+      generated = createNextRecurringInvoice(source.data, source.id);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not generate the next invoice.', 'amber');
+      return;
+    }
+
+    const existingGenerated = drafts.find((draft) => draft.data.id === generated.invoice.id);
+    if (!existingGenerated && authUserId && atFreePlanLimit) {
+      setPlanLimitReached(true);
+      return;
+    }
+
+    setDraftSaving(true);
+    let generatedNumber = existingGenerated?.invoiceNumber ?? generated.invoice.meta.invoiceNumber;
+    try {
+      if (!existingGenerated) {
+        const summary = createDraftSummary(generated.invoice, `guest-${Date.now()}`);
+        if (authUserId) {
+          const saved = await createInvoiceDraft(authUserId, {
+            invoiceNumber: summary.invoiceNumber,
+            clientLabel: summary.clientLabel,
+            status: summary.status,
+            amountPaid: summary.amountPaid,
+            dueDate: summary.dueDate,
+            paidAt: summary.paidAt,
+            lastRemindedAt: summary.lastRemindedAt,
+            reminderCount: summary.reminderCount,
+            netPayable: summary.netPayable,
+            currency: summary.currency,
+            updatedAt: summary.updatedAt,
+            data: summary.data,
+          });
+          setDrafts((previous) => [saved, ...previous].slice(0, 15));
+          generatedNumber = saved.invoiceNumber;
+        } else {
+          setDrafts((previous) => [summary, ...previous].slice(0, 15));
+          guestWorkspaceEditedRef.current = true;
+          guestDraftsChangedRef.current = true;
+          setHasWorkspaceChanges(true);
+        }
+      }
+    } catch (error) {
+      if (isFreePlanLimitError(error)) {
+        setPlanLimitReached(true);
+      } else {
+        notify(error instanceof Error ? error.message : 'Could not save the generated invoice.', 'amber');
+      }
+      setDraftSaving(false);
+      return;
+    }
+
+    const updatedAt = new Date().toISOString();
+    const updatedSourceData: InvoiceData = {
+      ...source.data,
+      recurring: {
+        ...source.data.recurring,
+        nextRunDate: generated.nextRunDate,
+      },
+      updatedAt,
+    };
+    try {
+      if (isCurrentInvoice) {
+        updateInvoice((previous) => previous.id === source.data.id
+          ? updatedSourceData
+          : previous);
+      } else if (sourceDraft) {
+        const updatedSourceDraft: SavedDraftSummary = {
+          ...sourceDraft,
+          updatedAt,
+          data: updatedSourceData,
+        };
+        if (authUserId) {
+          const saved = await updateInvoiceDraft(authUserId, sourceDraft.id, updatedSourceDraft);
+          setDrafts((previous) => previous.map((draft) => draft.id === saved.id ? saved : draft));
+        } else {
+          setDrafts((previous) => previous.map((draft) => draft.id === sourceDraft.id ? updatedSourceDraft : draft));
+          guestWorkspaceEditedRef.current = true;
+          guestDraftsChangedRef.current = true;
+          setHasWorkspaceChanges(true);
+        }
+      }
+      notify(
+        existingGenerated
+          ? `Invoice ${generatedNumber} was already generated; recurring schedule advanced.`
+          : `Generated recurring invoice ${generatedNumber}.`,
+        'success',
+      );
+    } catch (error) {
+      notify(
+        `Invoice ${generatedNumber} was saved, but its recurring schedule could not be advanced. ${error instanceof Error ? error.message : ''}`.trim(),
+        'amber',
+      );
+    } finally {
+      setDraftSaving(false);
+    }
+  };
+
+  const handleRecordReminder = async (entry: SavedDraftSummary) => {
+    const lastRemindedAt = new Date().toISOString();
+    if (entry.id === `current-${invoice.id}`) {
+      updateInvoice((previous) => ({
+        ...previous,
+        lastRemindedAt,
+        reminderCount: previous.reminderCount + 1,
+        updatedAt: lastRemindedAt,
+      }));
+      return;
+    }
+
+    if (reminderUpdatesRef.current.has(entry.id)) return;
+    const existing = drafts.find((draft) => draft.id === entry.id);
+    if (!existing) {
+      notify('Reminder was prepared, but this saved invoice is no longer available to update.', 'amber');
+      return;
+    }
+
+    const updatedAt = lastRemindedAt;
+    const reminderCount = existing.reminderCount + 1;
+    const updatedData = normalizeInvoicePaymentFields({
+      ...existing.data,
+      lastRemindedAt,
+      reminderCount,
+      updatedAt,
+    });
+    const updatedSummary: SavedDraftSummary = {
+      ...existing,
+      lastRemindedAt,
+      reminderCount,
+      updatedAt,
+      data: updatedData,
+    };
+
+    if (!authUserId) {
+      setDrafts((previous) => previous.map((draft) => draft.id === entry.id ? updatedSummary : draft));
+      guestWorkspaceEditedRef.current = true;
+      guestDraftsChangedRef.current = true;
+      setHasWorkspaceChanges(true);
+      return;
+    }
+
+    reminderUpdatesRef.current.add(entry.id);
+    setDraftSaving(true);
+    try {
+      const saved = await updateInvoiceDraft(authUserId, entry.id, updatedSummary);
+      setDrafts((previous) => previous.map((draft) => draft.id === saved.id ? saved : draft));
+    } catch (error) {
+      notify(
+        `Reminder was prepared, but its activity could not be saved. ${error instanceof Error ? error.message : ''}`.trim(),
+        'amber',
+      );
+    } finally {
+      reminderUpdatesRef.current.delete(entry.id);
+      setDraftSaving(false);
+    }
+  };
+
+  const handleUpdateDraftPayment = async (
+    draftId: string,
+    status: InvoiceData['status'],
+    requestedAmountPaid?: number
+  ) => {
+    if (draftPaymentUpdatesRef.current.has(draftId)) return;
+    const existing = drafts.find((draft) => draft.id === draftId);
+    if (!existing) return;
+
+    const amountPaid = status === 'paid'
+      ? existing.netPayable
+      : Math.min(existing.netPayable, Math.max(0, requestedAmountPaid ?? existing.amountPaid));
+    const nextStatus = status === 'partial' && amountPaid === 0 ? 'sent' : status;
+    const paidAt = amountPaid >= existing.netPayable && existing.netPayable > 0
+      ? existing.paidAt || todayIsoDate()
+      : undefined;
+    const updatedAt = new Date().toISOString();
+    const updatedData = normalizeInvoicePaymentFields({
+      ...existing.data,
+      status: nextStatus,
+      amountPaid,
+      dueDate: existing.dueDate,
+      paidAt,
+      updatedAt,
+    });
+    const effectiveStatus = getEffectiveInvoiceStatus(updatedData, existing.netPayable);
+    const updatedSummary: SavedDraftSummary = {
+      ...existing,
+      status: effectiveStatus,
+      amountPaid,
+      dueDate: existing.dueDate,
+      paidAt,
+      netPayable: existing.netPayable,
+      updatedAt,
+      data: { ...updatedData, status: effectiveStatus },
+    };
+
+    if (!authUserId) {
+      setDrafts((previous) => previous.map((draft) => draft.id === draftId ? updatedSummary : draft));
+      guestWorkspaceEditedRef.current = true;
+      guestDraftsChangedRef.current = true;
+      setHasWorkspaceChanges(true);
+      notify(`Updated payment status for ${existing.invoiceNumber}`, 'success');
+      return;
+    }
+
+    draftPaymentUpdatesRef.current.add(draftId);
+    setDraftSaving(true);
+    try {
+      const saved = await updateInvoiceDraft(authUserId, draftId, updatedSummary);
+      setDrafts((previous) => previous.map((draft) => draft.id === draftId ? saved : draft));
+      notify(`Updated payment status for ${existing.invoiceNumber}`, 'success');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not update the saved invoice payment.', 'amber');
+    } finally {
+      draftPaymentUpdatesRef.current.delete(draftId);
+      setDraftSaving(false);
+    }
+  };
+
+  const handleDeleteDraft = async (id: string) => {
+    if (authUserId) {
+      setDraftSaving(true);
+      try {
+        await deleteInvoiceDraft(authUserId, id);
+      } catch (error) {
+        notify(error instanceof Error ? error.message : 'Could not delete the draft.', 'amber');
+        setDraftSaving(false);
+        return;
+      }
+    } else {
+      guestWorkspaceEditedRef.current = true;
+      guestDraftsChangedRef.current = true;
+      setHasWorkspaceChanges(true);
+    }
+    setDrafts((previous) => previous.filter((draft) => draft.id !== id));
+    if (!unlimitedPlan && drafts.length - 1 + Number(hasSavedInvoice) < FREE_INVOICE_LIMIT) {
+      setPlanLimitReached(false);
+    }
+    setDraftSaving(false);
     notify('Draft removed', 'info');
+  };
+
+  const handleImportWorkspace = async () => {
+    if (!pendingImport || pendingImport.ownerId !== authUserId) return;
+    setImportLoading(true);
+    setImportError(null);
+    try {
+      const { ownerId, legacy, guest, importId } = pendingImport;
+      const imports: Promise<unknown>[] = [];
+      if (legacy) {
+        let legacyCurrent = legacy.currentInvoice;
+        if (legacyCurrent && legacy.senderProfile) {
+          legacyCurrent = {
+            ...legacyCurrent,
+            sender: { ...legacyCurrent.sender, ...legacy.senderProfile },
+          };
+        } else if (!legacyCurrent && legacy.senderProfile) {
+          legacyCurrent = createBlankInvoice(legacy.senderProfile);
+        }
+
+        if (legacyCurrent) {
+          const currentDraft = createDraftSummary(legacyCurrent, 'legacy-current');
+          const payload = {
+            invoiceNumber: currentDraft.invoiceNumber,
+            clientLabel: currentDraft.clientLabel,
+            status: currentDraft.status,
+            amountPaid: currentDraft.amountPaid,
+            dueDate: currentDraft.dueDate,
+            paidAt: currentDraft.paidAt,
+            lastRemindedAt: currentDraft.lastRemindedAt,
+            reminderCount: currentDraft.reminderCount,
+            netPayable: currentDraft.netPayable,
+            currency: currentDraft.currency,
+            updatedAt: currentDraft.updatedAt,
+            data: currentDraft.data,
+          };
+          imports.push(createInvoiceDraft(ownerId, payload, 'legacy:current'));
+        }
+        for (const draft of legacy.drafts) {
+          const payload = {
+            invoiceNumber: draft.invoiceNumber,
+            clientLabel: draft.clientLabel,
+            status: draft.status,
+            amountPaid: draft.amountPaid,
+            dueDate: draft.dueDate,
+            paidAt: draft.paidAt,
+            lastRemindedAt: draft.lastRemindedAt,
+            reminderCount: draft.reminderCount,
+            netPayable: draft.netPayable,
+            currency: draft.currency,
+            updatedAt: draft.updatedAt,
+            data: draft.data,
+          };
+          imports.push(createInvoiceDraft(ownerId, payload, `legacy:draft:${draft.id}`));
+        }
+      }
+
+      if (guest?.invoiceChanged) {
+        const draft = createDraftSummary(guest.invoice, `guest-${importId}-invoice`);
+        const payload = {
+          invoiceNumber: draft.invoiceNumber,
+          clientLabel: draft.clientLabel,
+          status: draft.status,
+          amountPaid: draft.amountPaid,
+          dueDate: draft.dueDate,
+          paidAt: draft.paidAt,
+          lastRemindedAt: draft.lastRemindedAt,
+          reminderCount: draft.reminderCount,
+          netPayable: draft.netPayable,
+          currency: draft.currency,
+          updatedAt: draft.updatedAt,
+          data: draft.data,
+        };
+        imports.push(createInvoiceDraft(ownerId, payload, `guest:${importId}:invoice`));
+      }
+      if (guest?.draftsChanged) {
+        for (const draft of guest.drafts) {
+          const payload = {
+            invoiceNumber: draft.invoiceNumber,
+            clientLabel: draft.clientLabel,
+            status: draft.status,
+            amountPaid: draft.amountPaid,
+            dueDate: draft.dueDate,
+            paidAt: draft.paidAt,
+            lastRemindedAt: draft.lastRemindedAt,
+            reminderCount: draft.reminderCount,
+            netPayable: draft.netPayable,
+            currency: draft.currency,
+            updatedAt: draft.updatedAt,
+            data: draft.data,
+          };
+          imports.push(createInvoiceDraft(ownerId, payload, `guest:${importId}:draft:${draft.id}`));
+        }
+      }
+      if (guest?.rateInputsChanged && guest.rateInputs) {
+        imports.push(saveRateCalculation(ownerId, guest.rateInputs));
+      }
+
+      await Promise.all(imports);
+      if (legacy?.hasData && !pendingImport.legacyError) clearLegacyWorkspace();
+
+      const [cloudInvoice, cloudDrafts, cloudRateInputs] = await Promise.all([
+        readCurrentInvoice(ownerId),
+        listInvoiceDrafts(ownerId),
+        readRateCalculation(ownerId),
+      ]);
+      applyLoadedWorkspace(ownerId, {
+        invoice: cloudInvoice,
+        drafts: cloudDrafts,
+        rateInputs: cloudRateInputs,
+      });
+      notify(
+        imports.length > 0
+          ? 'Workspace data imported as saved drafts; your current account invoice was left unchanged.'
+          : 'No guest or browser data needed importing. Your account workspace is ready.',
+        'success'
+      );
+    } catch (error) {
+      if (isFreePlanLimitError(error)) setPlanLimitReached(true);
+      setImportError(error instanceof Error ? error.message : 'Could not import workspace data.');
+    } finally {
+      setImportLoading(false);
+    }
+  };
+
+  const handleContinueWithCloud = () => {
+    if (!pendingImport || pendingImport.ownerId !== authUserId) return;
+    applyLoadedWorkspace(pendingImport.ownerId, pendingImport.cloud);
   };
 
   const handleCopyWhatsApp = async () => {
@@ -204,21 +1235,21 @@ export function App() {
   const handleClearForm = (keepSender: boolean) => {
     const nextInvNo = incrementInvoiceNumber(invoice.meta.invoiceNumber);
     if (keepSender) {
-      setInvoice(createBlankInvoice(invoice.sender, nextInvNo));
+      updateInvoice(() => createBlankInvoice(invoice.sender, nextInvNo));
       notify(`New invoice ${nextInvNo} ready (sender kept)`, 'info');
     } else {
-      setInvoice(createBlankInvoice(undefined, 'TXD-2026-001'));
+      updateInvoice(() => createBlankInvoice(undefined, 'TXD-2026-001'));
       notify('Cleared all invoice & sender fields', 'info');
     }
   };
 
   const handleLoadSample = () => {
-    setInvoice(createSampleInvoice());
+    updateInvoice(() => createSampleInvoice());
     notify('Loaded sample GST + TDS invoice', 'info');
   };
 
   const handleApplyRateToInvoice = (hourlyRate: number, retainerRate: number) => {
-    setInvoice((prev) => ({
+    updateInvoice((prev) => ({
       ...prev,
       meta: { ...prev.meta, currency: 'INR' },
       items: [
@@ -238,7 +1269,7 @@ export function App() {
   };
 
   const handleLaunchWithTaxMode = (mode: TaxMode) => {
-    setInvoice((prev) => {
+    updateInvoice((prev) => {
       if (mode === 'export') {
         return {
           ...prev,
@@ -274,48 +1305,248 @@ export function App() {
     }
   };
 
+  const workspaceReady =
+    authReady
+    && workspaceStatus === 'ready'
+    && workspaceOwnerId === authUserId;
+
+  const renderWorkspaceStatus = () => {
+    if (!authReady || workspaceStatus === 'loading' || workspaceOwnerId !== authUserId) {
+      return (
+        <div role="status" className="surface-card rounded-2xl p-8 text-center text-sm text-slate-600">
+          Loading your workspace…
+        </div>
+      );
+    }
+
+    if (workspaceStatus === 'error') {
+      return (
+        <div role="alert" className="surface-card rounded-2xl border border-[#0F4C3A]/20 bg-[#E6F2EC] p-6 text-sm text-[#0B3B2E]">
+          <p>{workspaceError ?? 'Could not load your workspace.'}</p>
+          <button
+            type="button"
+            onClick={() => setWorkspaceRetry((attempt) => attempt + 1)}
+            className="mt-3 font-semibold underline"
+          >
+            Retry loading workspace
+          </button>
+        </div>
+      );
+    }
+
+    if (workspaceStatus === 'import-pending' && pendingImport) {
+      const hasImportableData =
+        Boolean(pendingImport.legacy?.hasData)
+        || Boolean(pendingImport.guest?.invoiceChanged)
+        || Boolean(pendingImport.guest?.draftsChanged)
+        || Boolean(pendingImport.guest?.rateInputsChanged);
+      return (
+        <section className="surface-card rounded-2xl border border-[#0F4C3A]/20 bg-white p-6 sm:p-8">
+          <p className="font-ledger text-xs font-semibold uppercase tracking-wider text-[#0F4C3A]">
+            Workspace import
+          </p>
+          <h2 className="mt-2 font-editorial text-2xl font-medium text-[#13221C]">
+            Bring your existing work into this account?
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
+            Existing browser and guest invoices will be added as saved drafts. They will not replace your current account invoice.
+            {pendingImport.legacy?.hasData
+              ? ` Found ${pendingImport.legacy.drafts.length + Number(Boolean(pendingImport.legacy.currentInvoice || pendingImport.legacy.senderProfile))} browser item(s).`
+              : ''}
+            {pendingImport.guest
+              ? ' Your guest edits will also be included if you import.'
+              : ''}
+          </p>
+          {pendingImport.legacyError && (
+            <p role="alert" className="mt-3 rounded-xl bg-[#E6F2EC] px-4 py-3 text-sm text-[#0B3B2E]">
+              {pendingImport.legacyError} Browser data will be left untouched.
+            </p>
+          )}
+          {importError && (
+            <p role="alert" className="mt-3 rounded-xl bg-[#E6F2EC] px-4 py-3 text-sm text-[#0B3B2E]">
+              {importError} You can retry; successfully imported items are safe to retry.
+            </p>
+          )}
+          {planLimitReached && !unlimitedPlan && (
+            <p role="status" className="mt-3 rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-4 py-3 text-sm leading-relaxed text-[#0B3B2E]">
+              Free plan limit reached: up to {FREE_INVOICE_LIMIT} saved invoices and drafts. Upgrades are coming soon.
+            </p>
+          )}
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => void handleImportWorkspace()}
+              disabled={importLoading || !hasImportableData}
+              className="btn-press rounded-full bg-[#0F4C3A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#093327] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {importLoading ? 'Importing…' : 'Import as saved drafts'}
+            </button>
+            <button
+              type="button"
+              onClick={handleContinueWithCloud}
+              disabled={importLoading}
+              className="rounded-full border border-slate-900/10 bg-white px-5 py-2.5 text-sm font-semibold text-[#13221C] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Continue with account data
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    return null;
+  };
+
+  const renderGuestNotice = () => (
+    <div className="mb-5 flex flex-col gap-3 rounded-xl border border-[#0F4C3A]/20 bg-[#E6F2EC] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm leading-relaxed text-[#0B3B2E]">
+        Guest work is kept in memory only and will not persist after leaving or reloading this page.
+        {hasWorkspaceChanges ? ' Sign in now to import these edits as saved drafts.' : ' Sign in to save your work to your account.'}
+      </p>
+      <button
+        type="button"
+        onClick={() => openAuthModal('login')}
+        className="shrink-0 rounded-full bg-[#0F4C3A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#093327]"
+      >
+        Sign in
+      </button>
+    </div>
+  );
+
+  const renderPlanLimitNotice = () => planLimitReached && !unlimitedPlan ? (
+    <p role="status" className="mb-5 rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-4 py-3 text-sm leading-relaxed text-[#0B3B2E]">
+      Free plan limit reached: up to {FREE_INVOICE_LIMIT} saved invoices and drafts. Upgrades are coming soon.
+    </p>
+  ) : null;
+
+  const renderInvoiceSaveStatus = () => {
+    if (!authUserId) return null;
+    if (invoiceSaveError) {
+      return (
+        <div role="alert" className="mb-5 flex flex-col gap-2 rounded-xl border border-[#0F4C3A]/20 bg-[#E6F2EC] px-4 py-3 text-sm text-[#0B3B2E] sm:flex-row sm:items-center sm:justify-between">
+          <span>{invoiceSaveError}</span>
+          <button
+            type="button"
+            onClick={() => setInvoiceSaveRetry((attempt) => attempt + 1)}
+            className="shrink-0 font-semibold underline"
+          >
+            Retry save
+          </button>
+        </div>
+      );
+    }
+    if (invoiceSaveStatus === 'saving') {
+      return <p role="status" className="mb-4 text-sm text-slate-500">Saving invoice to your account…</p>;
+    }
+    if (invoiceSaveStatus === 'saved') {
+      return <p role="status" className="mb-4 text-sm text-[#0F4C3A]">Invoice saved to your account.</p>;
+    }
+    return null;
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
         route={route}
         onNavigate={navigate}
         onDownloadPdf={handlePrint}
-        onOpenAuth={setAuthMode}
+        onOpenAuth={openAuthModal}
+        userEmail={currentProfile?.email ?? authUser?.email ?? null}
+        userPlan={currentProfile?.plan ?? null}
+        profileLoading={profileLoading}
+        profileError={profileError}
+        authReady={authReady}
+        authLoading={authLoading}
+        onSignOut={handleSignOut}
       />
 
       <main className="flex-1">
         {route === '/' && (
           <HomePage onNavigate={navigate} onLaunchWithTaxMode={handleLaunchWithTaxMode} />
         )}
-        {route === '/invoices' && (
-          <InvoiceStudio
-            invoice={invoice}
-            totals={totals}
-            drafts={drafts}
-            onChange={setInvoice}
-            onPrint={handlePrint}
-            onSaveDraft={handleSaveDraft}
-            onLoadDraft={handleLoadDraft}
-            onDeleteDraft={handleDeleteDraft}
-            onCopyWhatsApp={handleCopyWhatsApp}
-            onClearForm={handleClearForm}
-            onLoadSample={handleLoadSample}
-            onNotify={notify}
-            onStateOrCountryChange={handleStateOrCountryChange}
-          />
-        )}
-        {route === '/rate-calculator' && (
-          <RateCalculator onApplyRateToInvoice={handleApplyRateToInvoice} />
-        )}
+        {route === '/invoices' && (workspaceReady ? (
+          <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
+            {!authUserId && renderGuestNotice()}
+            {renderPlanLimitNotice()}
+            {authUserId && !hasSavedInvoice && !invoiceDirty && (
+              <p className="mb-5 rounded-xl border border-slate-900/[0.08] bg-white px-4 py-3 text-sm text-slate-600">
+                No saved current invoice yet. Your edits will be saved automatically; use <strong>Load Sample</strong> if you want example data.
+              </p>
+            )}
+            {renderInvoiceSaveStatus()}
+            <InvoiceStudio
+              invoice={invoice}
+              totals={totals}
+              drafts={drafts}
+              onChange={updateInvoice}
+              onPrint={handlePrint}
+              onSaveDraft={() => void handleSaveDraft()}
+              onLoadDraft={handleLoadDraft}
+              onGenerateNextInvoice={(draft) => void handleGenerateNextInvoice(draft)}
+              onDeleteDraft={(id) => void handleDeleteDraft(id)}
+              onUpdateDraftPayment={(id, status, amountPaid) => void handleUpdateDraftPayment(id, status, amountPaid)}
+              onCopyWhatsApp={handleCopyWhatsApp}
+              onRecordReminder={(entry) => void handleRecordReminder(entry)}
+              isPro={isPro}
+              onRequirePro={requireProFeature}
+              onClearForm={handleClearForm}
+              onLoadSample={handleLoadSample}
+              onNotify={notify}
+              onStateOrCountryChange={handleStateOrCountryChange}
+              isAuthenticated={Boolean(authUserId)}
+              hasSavedInvoice={hasSavedInvoice}
+              draftSaving={draftSaving}
+            />
+          </div>
+        ) : (
+          <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
+        ))}
+        {route === '/rate-calculator' && (workspaceReady ? (
+          <div>
+            {!authUserId && <div className="mx-auto max-w-[1400px] px-4 pt-6 sm:px-6 lg:px-8">{renderGuestNotice()}</div>}
+            <RateCalculator
+              onApplyRateToInvoice={handleApplyRateToInvoice}
+              inputs={rateInputs}
+              onInputsChange={updateRateInput}
+              isAuthenticated={Boolean(authUserId)}
+              calculationLoading={false}
+              calculationSaving={rateSaveStatus === 'saving'}
+              calculationError={rateSaveError}
+              hasSavedCalculation={hasSavedRateInputs}
+              onRetrySave={() => setRateSaveRetry((attempt) => attempt + 1)}
+            />
+          </div>
+        ) : (
+          <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
+        ))}
         {route === '/guides' && <GuidesPage onNotify={notify} />}
-        {route === '/pricing' && <PricingPage onNavigate={navigate} onOpenAuth={setAuthMode} />}
+        {route === '/pricing' && <PricingPage onNavigate={navigate} onOpenAuth={openAuthModal} currentPlan={plan} />}
         {route === '/privacy-policy' && <LegalPage document="privacy" onNavigate={navigate} />}
         {route === '/terms-of-service' && <LegalPage document="terms" onNavigate={navigate} />}
       </main>
 
       <Footer onNavigate={navigate} />
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
-      <AuthModal mode={authMode} onClose={closeAuthModal} />
+      <Toast toast={toast} onDismiss={dismissToast} />
+      <AuthModal
+        mode={authMode}
+        onClose={closeAuthModal}
+        onSubmit={handleAuthSubmit}
+        onClearFeedback={clearAuthFeedback}
+        loading={authLoading}
+        error={authError}
+        successMessage={authSuccessMessage}
+        configurationError={supabaseConfigurationError}
+      />
+      {proFeatureNotice && (
+        <ProFeatureModal
+          feature={proFeatureNotice}
+          onClose={() => setProFeatureNotice(null)}
+          onViewPlans={() => {
+            setProFeatureNotice(null);
+            navigate('/pricing');
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -13,19 +13,19 @@ const LEGAL_CONTENT = {
     eyebrow: 'Your information',
     title: 'Privacy Policy',
     introduction:
-      'TaxDesk is designed to keep your invoice information in your browser. This page explains the current behavior of the app.',
+      'TaxDesk stores account workspaces in the Supabase project configured for the app. Guest edits stay in memory in your current tab and are not saved across reloads.',
     sections: [
       {
-        title: 'Information stored on your device',
-        body: 'Invoice details, sender profiles, and saved drafts are stored in your browser’s local storage so they remain available on this device. The app does not send this information to a TaxDesk account service.',
+        title: 'Account and workspace information',
+        body: 'When you sign in, Supabase handles your authentication and TaxDesk loads your profile, invoice, saved drafts, and rate-calculation inputs. Workspace rows are associated with your account and the supplied schema applies row-level security so authenticated users can access only their own rows.',
+      },
+      {
+        title: 'Guest work and imports',
+        body: 'While signed out, invoice edits, drafts, and rate inputs exist only in the current page session. After sign-in, you may choose to import available legacy browser data and guest edits as saved drafts; this does not replace your current account invoice.',
       },
       {
         title: 'Your choices',
-        body: 'You can manage or remove locally stored TaxDesk data through your browser’s site data controls. Clearing that data may permanently remove saved invoices and drafts.',
-      },
-      {
-        title: 'Account forms',
-        body: 'The login and sign-up screens are a visual preview only. They do not create an account, submit credentials, or save the information entered.',
+        body: 'You can delete saved drafts in the app. Your account data is stored in the Supabase project configured by the site operator; review that project’s privacy and retention settings for provider-level details.',
       },
     ],
   },
@@ -45,7 +45,7 @@ const LEGAL_CONTENT = {
       },
       {
         title: 'Availability and your data',
-        body: 'Features may change over time. You are responsible for keeping copies of important information, especially because invoices and drafts are stored locally in your browser.',
+        body: 'Features may change over time. You are responsible for reviewing and keeping copies of important invoices and calculations. Account data depends on the configured Supabase project, and guest data may be lost when you leave or reload the page.',
       },
     ],
   },
@@ -65,15 +65,15 @@ export function LegalPage({ document, onNavigate }: LegalPageProps) {
         <button
           type="button"
           onClick={() => onNavigate('/')}
-          className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-[#0F5132] hover:text-[#0B3F27]"
+          className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-[#0B3B2E] hover:text-[#093327]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to TaxDesk
         </button>
-        <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0F5132]">
+        <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
           {content.eyebrow}
         </div>
-        <h1 className="mt-2 font-editorial text-4xl font-medium tracking-tight text-[#0B131E]">
+        <h1 className="mt-2 font-editorial text-4xl font-medium tracking-tight text-[#13221C]">
           {content.title}
         </h1>
         <p className="mt-4 text-base leading-relaxed text-slate-600">{content.introduction}</p>
@@ -81,7 +81,7 @@ export function LegalPage({ document, onNavigate }: LegalPageProps) {
         <div className="mt-8 space-y-7">
           {content.sections.map((section) => (
             <section key={section.title}>
-              <h2 className="font-editorial text-2xl font-medium text-[#0B131E]">{section.title}</h2>
+              <h2 className="font-editorial text-2xl font-medium text-[#13221C]">{section.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">{section.body}</p>
             </section>
           ))}

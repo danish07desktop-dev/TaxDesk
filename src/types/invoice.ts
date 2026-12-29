@@ -6,7 +6,9 @@ export type TdsSection = '194C-ind' | '194C-comp' | '194J' | 'custom';
 
 export type TaxMode = 'intra' | 'inter' | 'export';
 
-export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue';
+export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'partial';
+
+export type RecurringFrequency = 'monthly' | 'quarterly';
 
 export type InvoiceTemplate = 'classic' | 'minimal' | 'ca-sheet';
 
@@ -17,7 +19,8 @@ export type AppRoute =
   | '/guides'
   | '/pricing'
   | '/privacy-policy'
-  | '/terms-of-service';
+  | '/terms-of-service'
+  | '/reset-password';
 
 export interface SenderDetails {
   businessName: string;
@@ -29,12 +32,14 @@ export interface SenderDetails {
   phone: string;
   upiId: string;
   logoBase64: string;
+  signatureBase64: string;
   bankDetails: string;
 }
 
 export interface ClientDetails {
   name: string;
   company: string;
+  phone: string;
   gstin: string;
   address: string;
   country: 'India' | 'Outside India';
@@ -68,15 +73,29 @@ export interface TdsConfig {
   section: TdsSection;
 }
 
+export interface RecurringConfig {
+  enabled: boolean;
+  frequency: RecurringFrequency;
+  nextRunDate: string;
+  autoIncrementNumber: boolean;
+}
+
 export interface InvoiceData {
   id: string;
-  status?: InvoiceStatus;
+  status: InvoiceStatus;
+  amountPaid: number;
+  dueDate: string;
+  paidAt?: string;
+  lastRemindedAt?: string;
+  reminderCount: number;
   template?: InvoiceTemplate;
   sender: SenderDetails;
   client: ClientDetails;
   meta: InvoiceMeta;
   items: LineItem[];
   tds: TdsConfig;
+  recurring: RecurringConfig;
+  showTaxDeskBranding: boolean;
   updatedAt: string;
 }
 
@@ -84,7 +103,12 @@ export interface SavedDraftSummary {
   id: string;
   invoiceNumber: string;
   clientLabel: string;
-  status?: InvoiceStatus;
+  status: InvoiceStatus;
+  amountPaid: number;
+  dueDate: string;
+  paidAt?: string;
+  lastRemindedAt?: string;
+  reminderCount: number;
   netPayable: number;
   currency: CurrencyCode;
   updatedAt: string;

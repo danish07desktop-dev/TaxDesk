@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { BookOpen, Calculator, Crown, Download, FileText, Menu, X } from 'lucide-react';
+import { BookOpen, Calculator, Crown, Download, FileText, LoaderCircle, LogOut, Menu, UserRound, X } from 'lucide-react';
 import type { AuthMode } from './AuthModal';
+import type { UserPlan } from '../types/auth';
 import type { AppRoute } from '../types/invoice';
 
 interface NavbarProps {
@@ -8,6 +9,13 @@ interface NavbarProps {
   onNavigate: (route: AppRoute) => void;
   onDownloadPdf: () => void;
   onOpenAuth: (mode: AuthMode) => void;
+  userEmail: string | null;
+  userPlan: UserPlan | null;
+  profileLoading: boolean;
+  profileError: string | null;
+  authReady: boolean;
+  authLoading: boolean;
+  onSignOut: () => void;
 }
 
 const NAV_ITEMS: Array<{ route: AppRoute; label: string; icon: typeof FileText }> = [
@@ -17,7 +25,58 @@ const NAV_ITEMS: Array<{ route: AppRoute; label: string; icon: typeof FileText }
   { route: '/pricing', label: 'Pricing', icon: Crown },
 ];
 
-export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarProps) {
+function PlanBadge({
+  plan,
+  loading,
+  error,
+  dark,
+}: {
+  plan: UserPlan | null;
+  loading: boolean;
+  error: string | null;
+  dark: boolean;
+}) {
+  const label = plan
+    ? plan.charAt(0).toUpperCase() + plan.slice(1)
+    : loading
+      ? 'Loading'
+      : 'Unavailable';
+  const colorClass = dark
+    ? error && !plan
+      ? 'bg-[#0F4C3A]/25 text-[#D6ECE1]'
+      : plan === 'business'
+        ? 'bg-[#0F4C3A]/25 text-[#D6ECE1]'
+        : 'bg-[#CFE5DA]/20 text-[#D6ECE1]'
+    : error && !plan
+      ? 'bg-[#E6F2EC] text-[#0B3B2E]'
+      : plan === 'business'
+        ? 'bg-[#E6F2EC] text-[#0B3B2E]'
+        : 'bg-info-bg text-info-text';
+
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 font-ledger text-[13px] font-bold uppercase tracking-wider ${colorClass}`}
+      title={error ?? (plan ? `${label} plan` : 'The profile plan is unavailable.')}
+      aria-label={`Current plan: ${label}`}
+    >
+      {label}
+    </span>
+  );
+}
+
+export function Navbar({
+  route,
+  onNavigate,
+  onDownloadPdf,
+  onOpenAuth,
+  userEmail,
+  userPlan,
+  profileLoading,
+  profileError,
+  authReady,
+  authLoading,
+  onSignOut,
+}: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isDarkHero = route === '/';
@@ -31,8 +90,8 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
     <header
       className={`no-print sticky top-0 z-40 transition-colors duration-200 ${
         isDarkHero
-          ? 'bg-[#0B131E]/92 text-white border-b border-white/10 backdrop-blur-md'
-          : 'bg-[#F6F5F0]/92 text-[#0B131E] border-b border-slate-900/[0.08] backdrop-blur-md'
+          ? 'bg-[#0F4C3A]/92 text-white border-b border-white/10 backdrop-blur-md'
+          : 'bg-sage-band/95 text-[#13221C] border-b border-[#C8D6CE] backdrop-blur-md'
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -41,19 +100,19 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
           type="button"
           id="nav-brand-home"
           onClick={() => handleNav('/')}
-          className="flex items-center gap-2.5 text-left group cursor-pointer"
+          className="btn-press flex items-center gap-2.5 text-left group cursor-pointer"
           aria-label="TaxDesk Home"
         >
           <div
             className={`flex h-9 w-9 items-center justify-center rounded-xl transition-transform group-hover:scale-[1.03] ${
               isDarkHero
                 ? 'bg-white/10 border border-white/15'
-                : 'bg-[#0B131E] shadow-sm'
+                : 'bg-[#0B3B2E] shadow-sm'
             }`}
           >
             <svg viewBox="0 0 32 32" className="h-5 w-5" aria-hidden="true">
-              <path d="M8 9.5h16v3.2h-6.3V23h-3.4V12.7H8V9.5z" fill="#F6F5F0" />
-              <circle cx="22.5" cy="21.5" r="2.6" fill="#16A34A" />
+              <path d="M8 9.5h16v3.2h-6.3V23h-3.4V12.7H8V9.5z" fill="#FFFFFF" />
+              <circle cx="22.5" cy="21.5" r="2.6" fill="#CFE5DA" />
             </svg>
           </div>
           <div className="leading-none">
@@ -64,8 +123,8 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
               <span
                 className={`rounded-full px-1.5 py-0.5 font-ledger text-[9.5px] font-semibold tracking-wider ${
                   isDarkHero
-                    ? 'bg-[#16A34A]/20 text-[#86EFAC] border border-[#16A34A]/30'
-                    : 'bg-[#0F5132]/10 text-[#0F5132] border border-[#0F5132]/20'
+                    ? 'bg-[#CFE5DA]/20 text-[#D6ECE1] border border-[#CFE5DA]/30'
+                    : 'bg-[#CFE5DA] text-[#0B3B2E] border border-[#0F4C3A]/20'
                 }`}
               >
                 IN
@@ -76,10 +135,10 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
 
         {/* Desktop Nav Pill */}
         <nav
-          className={`hidden md:flex items-center gap-0.5 rounded-full p-1 border ${
+          className={`hidden lg:flex items-center gap-0.5 rounded-full p-1 border ${
             isDarkHero
-              ? 'bg-white/[0.06] border-white/10'
-              : 'bg-white/80 border-slate-900/[0.08] shadow-xs'
+              ? 'bg-white/10 border-white/15'
+                : 'bg-[#FFFFFF]/90 border-[#C8D6CE] shadow-xs'
           }`}
           aria-label="Primary navigation"
         >
@@ -95,11 +154,11 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
                 className={`btn-press flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[15px] font-semibold cursor-pointer ${
                   active
                     ? isDarkHero
-                      ? 'bg-white text-[#0B131E] shadow-sm'
-                      : 'bg-[#0F5132] text-white shadow-sm'
+                      ? 'bg-[#0F4C3A] text-white shadow-sm'
+                      : 'bg-[#0F4C3A] text-white shadow-sm'
                     : isDarkHero
-                      ? 'text-slate-300 hover:text-white hover:bg-white/[0.08]'
-                      : 'text-slate-600 hover:text-[#0B131E] hover:bg-slate-900/[0.04]'
+                      ? 'text-white/90 hover:text-white hover:bg-white/10'
+                      : 'text-slate-600 hover:text-[#13221C] hover:bg-slate-900/[0.04]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -111,21 +170,65 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
 
         {/* Right CTA */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenAuth('login')}
-            className={`hidden xl:inline-flex rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
-              isDarkHero ? 'text-slate-200 hover:bg-white/10' : 'text-slate-700 hover:bg-slate-900/5'
-            }`}
-          >
-            Log in
-          </button>
+          {authReady && (
+            <div className="hidden items-center gap-2 lg:flex">
+              {userEmail ? (
+                <details className="group relative">
+                  <summary
+                    className={`pill-interactive flex cursor-pointer list-none items-center gap-2 rounded-full px-2 py-2 xl:px-3 ${
+                      isDarkHero ? 'hover:bg-white/10' : 'hover:bg-slate-900/5'
+                    }`}
+                    title={userEmail}
+                  >
+                    <UserRound className={`h-4 w-4 shrink-0 ${isDarkHero ? 'text-[#D6ECE1]' : 'text-slate-700'}`} />
+                    <span className={`hidden max-w-[150px] truncate text-sm font-medium xl:inline ${isDarkHero ? 'text-[#D6ECE1]' : 'text-slate-700'}`}>
+                      {userEmail}
+                    </span>
+                    <PlanBadge plan={userPlan} loading={profileLoading} error={profileError} dark={isDarkHero} />
+                  </summary>
+                  <div className={`absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border p-4 shadow-xl ${
+                    isDarkHero ? 'border-white/10 bg-[#0B3B2E] text-white' : 'border-[#C8D6CE] bg-white text-[#13221C]'
+                  }`}>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold" title={userEmail}>{userEmail}</p>
+                      <div className="mt-3 flex items-center justify-between gap-3">
+                        <span className="text-sm text-slate-500">Current plan</span>
+                        <PlanBadge plan={userPlan} loading={profileLoading} error={profileError} dark={isDarkHero} />
+                      </div>
+                      {profileError && <p className="mt-3 text-xs leading-relaxed text-[#0F4C3A]">{profileError}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onSignOut}
+                      disabled={authLoading}
+                      className="btn-press mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F4C3A] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                    >
+                      {authLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+                      Sign out
+                    </button>
+                  </div>
+                </details>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login')}
+                  className={`btn-press rounded-full border px-3 py-2 text-sm font-semibold transition-colors ${
+                    isDarkHero
+                      ? 'border-[#0F4C3A]/20 bg-white text-[#0F4C3A] hover:bg-[#E6F2EC]'
+                      : 'border-[#0F4C3A]/20 bg-white text-[#0F4C3A] hover:bg-[#E6F2EC]'
+                  }`}
+                >
+                  Log in
+                </button>
+              )}
+            </div>
+          )}
           {route === '/invoices' ? (
             <button
               type="button"
               id="nav-download-pdf"
               onClick={onDownloadPdf}
-              className="btn-press hidden sm:inline-flex items-center gap-2 rounded-full bg-[#0F5132] px-4 py-2 text-[15px] font-semibold text-white shadow-sm hover:bg-[#0B3F27] cursor-pointer"
+              className="btn-press hidden sm:inline-flex items-center gap-2 rounded-full bg-[#0F4C3A] px-4 py-2 text-[15px] font-semibold text-white shadow-sm hover:bg-[#093327] cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               Download PDF
@@ -137,8 +240,8 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
               onClick={() => handleNav('/invoices')}
               className={`btn-press hidden sm:inline-flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold shadow-sm cursor-pointer ${
                 isDarkHero
-                  ? 'bg-[#16A34A] text-white hover:bg-[#15803D]'
-                  : 'bg-[#0F5132] text-white hover:bg-[#0B3F27]'
+                  ? 'border border-[#0F4C3A]/20 bg-[#FFFFFF] text-[#0F4C3A] shadow-black/10 hover:bg-[#E6F2EC]'
+                  : 'bg-[#0F4C3A] text-white hover:bg-[#093327]'
               }`}
             >
               <FileText className="h-3.5 w-3.5" />
@@ -150,8 +253,8 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className={`md:hidden rounded-lg p-2 cursor-pointer ${
-              isDarkHero ? 'text-white hover:bg-white/10' : 'text-[#0B131E] hover:bg-slate-900/5'
+            className={`lg:hidden rounded-lg p-2 cursor-pointer ${
+              isDarkHero ? 'text-white hover:bg-white/10' : 'text-[#13221C] hover:bg-slate-900/5'
             }`}
             aria-label="Toggle navigation menu"
           >
@@ -163,10 +266,10 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div
-          className={`md:hidden border-t px-4 py-3 space-y-1 animate-fade-in ${
+          className={`lg:hidden border-t px-4 py-3 space-y-1 animate-fade-in ${
             isDarkHero
-              ? 'bg-[#0B131E] border-white/10'
-              : 'bg-[#F6F5F0] border-slate-900/[0.08]'
+              ? 'bg-[#0B3B2E] border-white/10'
+              : 'bg-[#FFFFFF] border-[#C8D6CE]'
           }`}
         >
           <button
@@ -175,10 +278,10 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
             className={`w-full text-left rounded-lg px-3 py-2 text-sm font-semibold ${
               route === '/'
                 ? isDarkHero
-                  ? 'bg-white/10 text-white'
-                  : 'bg-white text-[#0F5132]'
+                  ? 'bg-[#0F4C3A] text-white'
+                  : 'bg-[#CFE5DA] text-[#0B3B2E]'
                 : isDarkHero
-                  ? 'text-slate-300'
+                  ? 'text-[#D6ECE1]'
                   : 'text-slate-700'
             }`}
           >
@@ -195,10 +298,10 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
                 className={`w-full flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
                   active
                     ? isDarkHero
-                      ? 'bg-[#16A34A]/20 text-[#86EFAC]'
-                      : 'bg-[#0F5132] text-white'
+                        ? 'bg-[#0F4C3A] text-white'
+                      : 'bg-[#0F4C3A] text-white'
                     : isDarkHero
-                      ? 'text-slate-300'
+                      ? 'text-[#D6ECE1]'
                       : 'text-slate-700'
                 }`}
               >
@@ -207,29 +310,63 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
               </button>
             );
           })}
-          <div className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-900/10 pt-3">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenAuth('login');
-              }}
-              className={`rounded-full border px-3 py-2.5 text-sm font-semibold ${
-                isDarkHero ? 'border-white/20 text-white' : 'border-slate-900/15 text-[#0B131E]'
-              }`}
-            >
-              Log in
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenAuth('signup');
-              }}
-              className="rounded-full bg-[#0F5132] px-3 py-2.5 text-sm font-semibold text-white"
-            >
-              Sign up
-            </button>
+          <div className="mt-2 border-t border-[#C8D6CE] pt-3">
+            {authReady && userEmail ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className={`block truncate px-3 text-sm font-medium ${isDarkHero ? 'text-[#D6ECE1]' : 'text-slate-700'}`}>
+                      {userEmail}
+                    </span>
+                    <div className="mt-1 px-3">
+                      <PlanBadge plan={userPlan} loading={profileLoading} error={profileError} dark={isDarkHero} />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onSignOut();
+                    }}
+                    disabled={authLoading}
+                    className="btn-press inline-flex shrink-0 items-center gap-2 rounded-full bg-[#0F4C3A] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                  >
+                    {authLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+                    Sign out
+                  </button>
+                </div>
+                {profileError && <p className="px-3 text-xs leading-relaxed text-[#0F4C3A]">{profileError}</p>}
+              </div>
+            ) : authReady ? (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAuth('login');
+                  }}
+                  className={`btn-press rounded-full border px-3 py-2.5 text-sm font-semibold ${
+                    isDarkHero
+                      ? 'border-[#0F4C3A]/20 bg-white text-[#0F4C3A] hover:bg-[#E6F2EC]'
+                      : 'border-[#0F4C3A]/20 bg-white text-[#0F4C3A] hover:bg-[#E6F2EC]'
+                  }`}
+                >
+                  Log in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAuth('signup');
+                  }}
+                  className="btn-press rounded-full bg-[#0F4C3A] px-3 py-2.5 text-sm font-semibold text-white"
+                >
+                  Sign up
+                </button>
+              </div>
+            ) : (
+              <p className="px-3 py-2.5 text-sm text-slate-500">Checking account…</p>
+            )}
           </div>
           <button
             type="button"
@@ -237,7 +374,7 @@ export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarP
               setMobileMenuOpen(false);
               onDownloadPdf();
             }}
-            className="mt-2 w-full flex items-center justify-center gap-2 rounded-full bg-[#0F5132] py-2.5 text-sm font-semibold text-white"
+            className="btn-press mt-2 w-full flex items-center justify-center gap-2 rounded-full bg-[#0F4C3A] py-2.5 text-sm font-semibold text-white"
           >
             <Download className="h-4 w-4" />
             Download PDF

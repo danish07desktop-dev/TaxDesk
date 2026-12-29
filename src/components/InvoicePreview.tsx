@@ -9,6 +9,7 @@ import {
   formatIndianNumber,
 } from '../utils/formatters';
 import { UpiQrCode } from './UpiQrCode';
+import { getEffectiveInvoiceStatus } from '../utils/invoicePayments';
 
 interface InvoicePreviewProps {
   invoice: InvoiceData;
@@ -19,14 +20,15 @@ interface InvoicePreviewProps {
 const STATUS_STAMP: Record<InvoiceStatus, { label: string; className: string } | null> = {
   draft: null,
   sent: { label: 'SENT', className: 'border-slate-400 text-slate-600' },
-  paid: { label: 'PAID', className: 'border-[#16A34A] text-[#16A34A]' },
-  overdue: { label: 'OVERDUE', className: 'border-[#B45309] text-[#B45309]' },
+  paid: { label: 'PAID', className: 'border-[#CFE5DA] text-[#CFE5DA]' },
+  overdue: { label: 'OVERDUE', className: 'border-[#0F4C3A] text-[#0F4C3A]' },
+  partial: { label: 'PARTIAL', className: 'border-[#0F4C3A] text-[#0F4C3A]' },
 };
 
 export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePreviewProps) {
   const { sender, client, meta } = invoice;
   const template: InvoiceTemplate = templateOverride || invoice.template || 'classic';
-  const status: InvoiceStatus = invoice.status || 'draft';
+  const status: InvoiceStatus = getEffectiveInvoiceStatus(invoice, totals.netPayable);
   const stamp = STATUS_STAMP[status];
   const currency = meta.currency;
   const senderStateCode = getStateCode(sender.state);
@@ -62,13 +64,13 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
     return (
       <article
         id="invoice-print-area"
-        className="a4-paper mx-auto p-6 sm:p-7 text-[#0B131E] text-[10.5px]"
+        className="a4-paper mx-auto p-6 sm:p-7 text-[#13221C] text-[10.5px]"
         aria-label="Live A4 Invoice Preview — CA Tax Sheet"
       >
         <div className="space-y-0">
           {/* Outer boxed title */}
-          <div className="border border-[#0B131E]">
-            <div className="flex items-center justify-between border-b border-[#0B131E] bg-[#0B131E] px-4 py-2 text-white">
+          <div className="border border-[#13221C]">
+            <div className="flex items-center justify-between border-b border-[#13221C] bg-[#0B3B2E] px-4 py-2 text-white">
               <div className="font-ledger text-[10px] font-bold uppercase tracking-[0.2em]">
                 {totals.taxMode === 'export' ? 'Export Tax Invoice (Under LUT)' : 'Tax Invoice'}
               </div>
@@ -78,7 +80,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
             </div>
 
             {/* Seller & Invoice Meta Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 divide-y sm:divide-y-0 sm:divide-x divide-[#0B131E]">
+            <div className="grid grid-cols-1 sm:grid-cols-12 divide-y sm:divide-y-0 sm:divide-x divide-[#13221C]">
               <div className="sm:col-span-7 p-3.5 flex items-start gap-3">
                 {sender.logoBase64 && (
                   <img
@@ -91,7 +93,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                   <div className="text-[8.5px] font-ledger uppercase tracking-wider text-slate-500">
                     Supplier / Service Provider
                   </div>
-                  <h2 className="mt-0.5 text-sm font-bold text-[#0B131E]">
+                  <h2 className="mt-0.5 text-sm font-bold text-[#13221C]">
                     {sender.businessName || 'Your Business Name'}
                   </h2>
                   {sender.address && (
@@ -99,7 +101,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                       {sender.address}
                     </p>
                   )}
-                  <div className="mt-1.5 font-ledger text-[9.5px] space-y-0.5 text-[#0B131E]">
+                  <div className="mt-1.5 font-ledger text-[9.5px] space-y-0.5 text-[#13221C]">
                     <div>GSTIN: <strong>{sender.gstin || 'Unregistered'}</strong> &nbsp;|&nbsp; PAN: <strong>{sender.pan || '—'}</strong></div>
                     <div>State: {sender.state || '—'} {senderStateCode ? `(Code: ${senderStateCode})` : ''}</div>
                     {(sender.email || sender.phone) && (
@@ -112,7 +114,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
               <div className="sm:col-span-5 grid grid-cols-2 divide-x divide-y divide-slate-300 font-ledger text-[9.5px]">
                 <div className="p-2.5">
                   <div className="text-[8px] uppercase text-slate-500 font-sans font-semibold">Invoice No.</div>
-                  <div className="mt-0.5 font-bold text-[#0F5132]">{meta.invoiceNumber || 'TXD-2026-001'}</div>
+                  <div className="mt-0.5 font-bold text-[#0B3B2E]">{meta.invoiceNumber || 'TXD-2026-001'}</div>
                 </div>
                 <div className="p-2.5">
                   <div className="text-[8px] uppercase text-slate-500 font-sans font-semibold">Invoice Date</div>
@@ -147,12 +149,12 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
             </div>
 
             {/* Bill To Box */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 border-t border-[#0B131E] divide-y sm:divide-y-0 sm:divide-x divide-[#0B131E]">
+            <div className="grid grid-cols-1 sm:grid-cols-12 border-t border-[#13221C] divide-y sm:divide-y-0 sm:divide-x divide-[#13221C]">
               <div className="sm:col-span-7 p-3.5">
                 <div className="text-[8.5px] font-ledger uppercase tracking-wider text-slate-500">
                   Details of Receiver (Billed To)
                 </div>
-                <div className="mt-0.5 text-xs font-bold text-[#0B131E]">
+                <div className="mt-0.5 text-xs font-bold text-[#13221C]">
                   {client.company || client.name || 'Client Name'}
                 </div>
                 {client.company && client.name && (
@@ -171,14 +173,14 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                 <div className="text-[8.5px] font-ledger uppercase tracking-wider text-slate-500">
                   Tax Classification
                 </div>
-                <div className="mt-1 font-semibold text-[#0F5132] text-[10.5px]">
+                <div className="mt-1 font-semibold text-[#0B3B2E] text-[10.5px]">
                   {supplyModeLabel}
                 </div>
                 <div className="mt-0.5 font-ledger text-[9px] text-slate-500">
                   Reverse Charge: No &nbsp;|&nbsp; Currency: {currency}
                 </div>
                 {totals.taxMode === 'export' && (
-                  <div className="mt-1 font-ledger text-[9px] text-[#B45309] font-semibold">
+                  <div className="mt-1 font-ledger text-[9px] text-[#0F4C3A] font-semibold">
                     LUT ARN: {meta.lutNumber || 'Filed under RFD-11'}
                   </div>
                 )}
@@ -186,9 +188,9 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
             </div>
 
             {/* Items Grid */}
-            <table className="w-full border-collapse border-t border-[#0B131E]">
+            <table className="w-full border-collapse border-t border-[#13221C]">
               <thead>
-                <tr className="border-b border-[#0B131E] bg-slate-100 text-[9px] font-ledger uppercase tracking-wider text-[#0B131E]">
+                <tr className="border-b border-[#13221C] bg-slate-100 text-[9px] font-ledger uppercase tracking-wider text-[#13221C]">
                   <th className="py-2 px-2 border-r border-slate-300 w-7 text-center">#</th>
                   <th className="py-2 px-2.5 border-r border-slate-300 text-left">Description of Services</th>
                   <th className="py-2 px-2 border-r border-slate-300 w-18 text-center">HSN/SAC</th>
@@ -204,7 +206,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                     <td className="py-2 px-2 border-r border-slate-300 text-center font-ledger text-[9.5px] text-slate-500 align-top">
                       {idx + 1}
                     </td>
-                    <td className="py-2 px-2.5 border-r border-slate-300 align-top font-medium text-[#0B131E]">
+                    <td className="py-2 px-2.5 border-r border-slate-300 align-top font-medium text-[#13221C]">
                       {item.description || <span className="italic text-slate-400">Service item</span>}
                     </td>
                     <td className="py-2 px-2 border-r border-slate-300 text-center font-ledger text-[9.5px] align-top">
@@ -228,13 +230,13 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
             </table>
 
             {/* Summary & Totals Split */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 border-t border-[#0B131E] divide-y sm:divide-y-0 sm:divide-x divide-[#0B131E]">
+            <div className="grid grid-cols-1 sm:grid-cols-12 border-t border-[#13221C] divide-y sm:divide-y-0 sm:divide-x divide-[#13221C]">
               <div className="sm:col-span-7 p-3.5 space-y-2.5">
                 <div>
                   <div className="font-ledger text-[8.5px] uppercase tracking-wider text-slate-500">
                     Net Payable Amount (in Words)
                   </div>
-                  <div className="mt-0.5 font-semibold text-[#0B131E] text-[10.5px]">
+                  <div className="mt-0.5 font-semibold text-[#13221C] text-[10.5px]">
                     {netPayableWords}
                   </div>
                 </div>
@@ -299,8 +301,8 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                   </div>
                 ) : (
                   <div className="flex justify-between px-3 py-1.5">
-                    <span className="text-[#B45309]">Export LUT (0%)</span>
-                    <span className="font-ledger text-[#B45309]">{formatCurrency(0, currency)}</span>
+                    <span className="text-[#0F4C3A]">Export LUT (0%)</span>
+                    <span className="font-ledger text-[#0F4C3A]">{formatCurrency(0, currency)}</span>
                   </div>
                 )}
                 <div className="flex justify-between px-3 py-1.5 bg-slate-50 font-semibold">
@@ -308,12 +310,12 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                   <span className="font-ledger">{formatCurrency(totals.invoiceTotal, currency)}</span>
                 </div>
                 {invoice.tds.enabled && totals.tdsAmount > 0 && (
-                  <div className="flex justify-between px-3 py-1.5 text-[#B45309] font-medium">
+                  <div className="flex justify-between px-3 py-1.5 text-[#0F4C3A] font-medium">
                     <span>Less: TDS {totals.tdsRate}% ({tdsSectionLabel})</span>
                     <span className="font-ledger">-{formatCurrency(totals.tdsAmount, currency)}</span>
                   </div>
                 )}
-                <div className="flex justify-between items-center px-3 py-2.5 bg-[#0F5132] text-white">
+                <div className="flex justify-between items-center px-3 py-2.5 bg-[#0F4C3A] text-white">
                   <span className="font-ledger text-[9px] uppercase tracking-wider font-semibold">Net Payable</span>
                   <span className="font-ledger text-sm font-bold">{formatCurrency(totals.netPayable, currency)}</span>
                 </div>
@@ -321,7 +323,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
             </div>
 
             {/* Bottom Bank / UPI QR & Signatory */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 border-t border-[#0B131E] divide-y sm:divide-y-0 sm:divide-x divide-[#0B131E]">
+            <div className="grid grid-cols-1 sm:grid-cols-12 border-t border-[#13221C] divide-y sm:divide-y-0 sm:divide-x divide-[#13221C]">
               <div className="sm:col-span-7 p-3 flex items-start gap-3">
                 {showUpiQr && <UpiQrCode upiUri={upiUri} upiId={sender.upiId} size={74} compact />}
                 <div className="min-w-0 space-y-1 text-[9.5px]">
@@ -329,7 +331,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                     Bank &amp; Settlement Details
                   </div>
                   {showUpiQr && (
-                    <div className="font-ledger text-[#0F5132] font-semibold">UPI: {sender.upiId}</div>
+                    <div className="font-ledger text-[#0B3B2E] font-semibold">UPI: {sender.upiId}</div>
                   )}
                   {sender.bankDetails.trim() && (
                     <div className="font-ledger text-[9px] text-slate-700 whitespace-pre-line leading-snug">
@@ -346,7 +348,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                 <div className="font-ledger text-[8.5px] text-slate-500">
                   For {sender.businessName || 'Authorized Signatory'}
                 </div>
-                <div className="mt-8 border-t border-dashed border-slate-400 pt-1 text-[9px] font-semibold text-[#0B131E]">
+                <div className="mt-8 border-t border-dashed border-slate-400 pt-1 text-[9px] font-semibold text-[#13221C]">
                   Authorised Signatory
                 </div>
               </div>
@@ -369,7 +371,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
     return (
       <article
         id="invoice-print-area"
-        className="a4-paper mx-auto p-7 sm:p-10 text-[#0B131E]"
+        className="a4-paper mx-auto p-7 sm:p-10 text-[#13221C]"
         aria-label="Live A4 Invoice Preview — Minimal Studio"
       >
         <div className="space-y-7">
@@ -384,7 +386,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                 />
               )}
               <div>
-                <h2 className="font-editorial text-2xl font-medium tracking-tight text-[#0B131E] leading-none">
+                <h2 className="font-editorial text-2xl font-medium tracking-tight text-[#13221C] leading-none">
                   {sender.businessName || 'Your Studio'}
                 </h2>
                 <div className="mt-2 font-ledger text-[10px] text-slate-500 space-y-0.5">
@@ -399,7 +401,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
               <div className="font-ledger text-[10px] uppercase tracking-[0.22em] text-slate-400">
                 {totals.taxMode === 'export' ? 'Export Invoice' : 'Invoice'}
               </div>
-              <div className="mt-1 font-ledger text-lg font-semibold text-[#0B131E]">
+              <div className="mt-1 font-ledger text-lg font-semibold text-[#13221C]">
                 {meta.invoiceNumber || 'TXD-2026-001'}
               </div>
               {stamp && (
@@ -414,7 +416,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-y border-slate-200 py-4 text-[11px]">
             <div>
               <div className="font-ledger text-[9px] uppercase tracking-wider text-slate-400">Billed To</div>
-              <div className="mt-1 font-semibold text-[#0B131E]">{client.company || client.name || 'Client'}</div>
+              <div className="mt-1 font-semibold text-[#13221C]">{client.company || client.name || 'Client'}</div>
               {client.gstin && <div className="font-ledger text-[9.5px] text-slate-500 mt-0.5">{client.gstin}</div>}
             </div>
             <div>
@@ -427,7 +429,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
             </div>
             <div className="sm:text-right">
               <div className="font-ledger text-[9px] uppercase tracking-wider text-slate-400">Amount Due</div>
-              <div className="mt-1 font-ledger text-base font-bold text-[#0F5132]">
+              <div className="mt-1 font-ledger text-base font-bold text-[#0B3B2E]">
                 {formatCurrency(totals.netPayable, currency)}
               </div>
             </div>
@@ -435,7 +437,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
 
           {/* Export Banner */}
           {totals.taxMode === 'export' && (
-            <div className="text-[10.5px] text-[#B45309] font-medium border-l-2 border-[#B45309] pl-3">
+            <div className="text-[10.5px] text-[#0F4C3A] font-medium border-l-2 border-[#0F4C3A] pl-3">
               Zero-rated export of services under LUT {meta.lutNumber ? `(${meta.lutNumber})` : ''} without payment of IGST.
             </div>
           )}
@@ -455,7 +457,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
               {totals.lineItems.map((item) => (
                 <tr key={item.id}>
                   <td className="py-3.5 pr-3 align-top">
-                    <div className="font-medium text-[#0B131E]">
+                    <div className="font-medium text-[#13221C]">
                       {item.description || <span className="italic text-slate-400">Service description</span>}
                     </div>
                     <div className="font-ledger text-[9px] text-slate-400 mt-0.5">
@@ -471,7 +473,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                   <td className="py-3.5 text-right font-ledger text-slate-600 align-top">
                     {formatIndianNumber(item.rate)}
                   </td>
-                  <td className="py-3.5 text-right font-ledger font-semibold text-[#0B131E] align-top">
+                  <td className="py-3.5 text-right font-ledger font-semibold text-[#13221C] align-top">
                     {formatIndianNumber(item.taxableAmount)}
                   </td>
                 </tr>
@@ -491,7 +493,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                   {showUpiQr && <UpiQrCode upiUri={upiUri} upiId={sender.upiId} size={78} compact />}
                   <div className="space-y-1 text-[10.5px]">
                     {showUpiQr && (
-                      <div className="font-ledger text-[#0F5132] font-semibold">UPI: {sender.upiId}</div>
+                      <div className="font-ledger text-[#0B3B2E] font-semibold">UPI: {sender.upiId}</div>
                     )}
                     {sender.bankDetails.trim() && (
                       <div className="font-ledger text-[9.5px] text-slate-500 whitespace-pre-line leading-relaxed">
@@ -509,7 +511,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
             <div className="sm:col-span-5 space-y-2 text-[11.5px]">
               <div className="flex justify-between text-slate-600">
                 <span>Subtotal</span>
-                <span className="font-ledger font-medium text-[#0B131E]">{formatCurrency(totals.subtotal, currency)}</span>
+                <span className="font-ledger font-medium text-[#13221C]">{formatCurrency(totals.subtotal, currency)}</span>
               </div>
               {totals.taxMode === 'intra' ? (
                 <>
@@ -528,7 +530,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                   <span className="font-ledger">{formatCurrency(totals.totalIgst, currency)}</span>
                 </div>
               ) : (
-                <div className="flex justify-between text-[#B45309]">
+                <div className="flex justify-between text-[#0F4C3A]">
                   <span>Export LUT (0%)</span>
                   <span className="font-ledger">{formatCurrency(0, currency)}</span>
                 </div>
@@ -538,16 +540,16 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                 <span className="font-ledger">{formatCurrency(totals.invoiceTotal, currency)}</span>
               </div>
               {invoice.tds.enabled && totals.tdsAmount > 0 && (
-                <div className="flex justify-between text-[#B45309] font-medium">
+                <div className="flex justify-between text-[#0F4C3A] font-medium">
                   <span>Less: TDS {totals.tdsRate}% ({tdsSectionLabel})</span>
                   <span className="font-ledger">-{formatCurrency(totals.tdsAmount, currency)}</span>
                 </div>
               )}
-              <div className="flex justify-between items-baseline border-t-2 border-[#0B131E] pt-3 mt-2">
+              <div className="flex justify-between items-baseline border-t-2 border-[#13221C] pt-3 mt-2">
                 <span className="font-ledger text-[10px] uppercase tracking-wider font-semibold text-slate-600">
                   Net Payable
                 </span>
-                <span className="font-ledger text-xl font-bold text-[#0F5132]">
+                <span className="font-ledger text-xl font-bold text-[#0B3B2E]">
                   {formatCurrency(totals.netPayable, currency)}
                 </span>
               </div>
@@ -569,13 +571,13 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
   return (
     <article
       id="invoice-print-area"
-      className="a4-paper mx-auto p-6 sm:p-8 text-[#0B131E]"
+      className="a4-paper mx-auto p-6 sm:p-8 text-[#13221C]"
       aria-label="Live A4 Invoice Preview — Classic Ledger"
     >
       {/* Top Body */}
       <div className="space-y-5">
         {/* Header: Brand & Invoice Meta */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b-2 border-[#0F5132] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b-2 border-[#0F4C3A] pb-4">
           <div className="flex items-start gap-3.5 min-w-0">
             {sender.logoBase64 && (
               <div className="h-14 w-14 shrink-0 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center overflow-hidden">
@@ -587,7 +589,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
               </div>
             )}
             <div className="min-w-0">
-              <h2 className="font-editorial text-[1.6rem] font-semibold tracking-tight text-[#0B131E] leading-tight">
+              <h2 className="font-editorial text-[1.6rem] font-semibold tracking-tight text-[#13221C] leading-tight">
                 {sender.businessName || 'Your Business Name'}
               </h2>
               {sender.address && (
@@ -599,7 +601,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                 {sender.email && <span>{sender.email}</span>}
                 {sender.phone && <span>{sender.phone}</span>}
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 font-ledger text-[9.5px] font-medium text-[#0B131E]">
+              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 font-ledger text-[9.5px] font-medium text-[#13221C]">
                 {sender.gstin && (
                   <span>
                     <strong className="text-slate-500 font-sans">GSTIN:</strong> {sender.gstin}
@@ -627,19 +629,19 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                   {stamp.label}
                 </span>
               )}
-              <div className="inline-flex items-center rounded bg-[#0F5132] px-3 py-1 font-ledger text-[10px] font-bold tracking-widest uppercase text-white">
+              <div className="inline-flex items-center rounded bg-[#0F4C3A] px-3 py-1 font-ledger text-[10px] font-bold tracking-widest uppercase text-white">
                 {totals.taxMode === 'export' ? 'Export Invoice' : 'Tax Invoice'}
               </div>
             </div>
-            <div className="mt-2 font-ledger text-base font-bold text-[#0F5132] tracking-tight">
+            <div className="mt-2 font-ledger text-base font-bold text-[#0B3B2E] tracking-tight">
               #{meta.invoiceNumber || 'TXD-2026-001'}
             </div>
 
             <dl className="mt-2 grid grid-cols-2 sm:grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-[10px] sm:justify-end">
               <dt className="text-slate-500 font-medium">Invoice Date:</dt>
-              <dd className="font-ledger font-semibold text-[#0B131E]">{formatDisplayDate(meta.invoiceDate)}</dd>
+              <dd className="font-ledger font-semibold text-[#13221C]">{formatDisplayDate(meta.invoiceDate)}</dd>
               <dt className="text-slate-500 font-medium">Due Date:</dt>
-              <dd className="font-ledger font-semibold text-[#0B131E]">{formatDisplayDate(meta.dueDate)}</dd>
+              <dd className="font-ledger font-semibold text-[#13221C]">{formatDisplayDate(meta.dueDate)}</dd>
               {meta.paymentTerms && (
                 <>
                   <dt className="text-slate-500 font-medium">Terms:</dt>
@@ -649,7 +651,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
               {totals.taxMode === 'export' && meta.lutNumber && (
                 <>
                   <dt className="text-slate-500 font-medium">LUT ARN:</dt>
-                  <dd className="font-ledger font-semibold text-[#B45309]">{meta.lutNumber}</dd>
+                  <dd className="font-ledger font-semibold text-[#0F4C3A]">{meta.lutNumber}</dd>
                 </>
               )}
             </dl>
@@ -657,12 +659,12 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
         </div>
 
         {/* Bill To & Place of Supply Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-md border border-slate-200 bg-[#FBFaf7] print:bg-white p-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-md border border-slate-200 bg-[#FFFFFF] print:bg-white p-3.5">
           <div className="sm:col-span-2 min-w-0">
             <div className="font-ledger text-[9px] font-semibold uppercase tracking-widest text-slate-500">
               Bill To
             </div>
-            <div className="mt-1 text-sm font-bold text-[#0B131E]">
+            <div className="mt-1 text-sm font-bold text-[#13221C]">
               {client.company || client.name || 'Client Name / Company'}
             </div>
             {client.company && client.name && (
@@ -694,7 +696,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
               <div className="font-ledger text-[9px] font-semibold uppercase tracking-widest text-slate-500">
                 Place of Supply
               </div>
-              <div className="mt-1 text-xs font-bold text-[#0B131E]">
+              <div className="mt-1 text-xs font-bold text-[#13221C]">
                 {totals.taxMode === 'export'
                   ? client.countryName || 'Outside India'
                   : client.state
@@ -704,8 +706,8 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
               <div
                 className={`mt-1.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-ledger text-[9px] font-semibold border ${
                   totals.taxMode === 'export'
-                    ? 'border-[#B45309]/30 bg-[#FFFBEB] text-[#B45309]'
-                    : 'border-[#0F5132]/25 bg-[#0F5132]/[0.06] text-[#0F5132]'
+                    ? 'border-[#0F4C3A]/30 bg-[#E6F2EC] text-[#0F4C3A]'
+                    : 'border-[#0F4C3A]/25 bg-[#CFE5DA] text-[#0B3B2E]'
                 }`}
               >
                 {totals.taxMode === 'export' ? (
@@ -722,14 +724,14 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
               </div>
             </div>
             <div className="font-ledger text-[9.5px] text-slate-500">
-              Currency: <strong className="text-[#0B131E]">{currency}</strong>
+              Currency: <strong className="text-[#13221C]">{currency}</strong>
             </div>
           </div>
         </div>
 
         {/* Export LUT Declaration Banner */}
         {totals.taxMode === 'export' && (
-          <div className="rounded border border-[#B45309]/30 bg-[#FFFBEB] print:bg-white px-3 py-1.5 text-[10px] font-medium text-[#92400E]">
+          <div className="rounded border border-[#0F4C3A]/30 bg-[#E6F2EC] print:bg-white px-3 py-1.5 text-[10px] font-medium text-[#0B3B2E]">
             Supply meant for export under Letter of Undertaking (LUT)
             {meta.lutNumber ? ` (${meta.lutNumber})` : ''} without payment of integrated tax (IGST).
           </div>
@@ -739,7 +741,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="bg-[#0B131E] text-[#F6F5F0] font-ledger text-[9.5px] uppercase tracking-wider">
+              <tr className="bg-[#0B3B2E] text-[#FFFFFF] font-ledger text-[9.5px] uppercase tracking-wider">
                 <th className="py-2 pl-3 pr-2 font-semibold w-8">#</th>
                 <th className="py-2 px-2 font-semibold">Description</th>
                 <th className="py-2 px-2 font-semibold w-20 text-center">HSN/SAC</th>
@@ -755,7 +757,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                   <td className="py-2.5 pl-3 pr-2 text-slate-400 font-ledger text-[9.5px] align-top">
                     {idx + 1}
                   </td>
-                  <td className="py-2.5 px-2 align-top font-medium text-[#0B131E] leading-snug">
+                  <td className="py-2.5 px-2 align-top font-medium text-[#13221C] leading-snug">
                     {item.description || (
                       <span className="italic text-slate-400">Service description...</span>
                     )}
@@ -772,7 +774,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                   <td className="py-2.5 px-2 text-right font-ledger text-slate-600 align-top">
                     {item.effectiveGstRate}%
                   </td>
-                  <td className="py-2.5 pl-2 pr-3 text-right font-ledger font-semibold text-[#0B131E] align-top">
+                  <td className="py-2.5 pl-2 pr-3 text-right font-ledger font-semibold text-[#13221C] align-top">
                     {formatIndianNumber(item.taxableAmount)}
                   </td>
                 </tr>
@@ -785,11 +787,11 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 pt-1 items-start">
           {/* Left: Amount in Words + UPI QR + Bank Details */}
           <div className="sm:col-span-7 space-y-3.5">
-            <div className="rounded border border-slate-200 bg-[#FBFaf7] print:bg-white px-3 py-2.5">
+            <div className="rounded border border-slate-200 bg-[#FFFFFF] print:bg-white px-3 py-2.5">
               <div className="font-ledger text-[8.5px] font-semibold uppercase tracking-widest text-slate-500">
                 Net Payable Amount in Words
               </div>
-              <p className="mt-0.5 text-[11px] font-semibold text-[#0B131E] leading-snug">
+              <p className="mt-0.5 text-[11px] font-semibold text-[#13221C] leading-snug">
                 {netPayableWords}
               </p>
             </div>
@@ -806,9 +808,9 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                     Payment Details
                   </div>
                   {showUpiQr && (
-                    <div className="text-[10.5px] text-[#0B131E]">
+                    <div className="text-[10.5px] text-[#13221C]">
                       <span className="text-slate-500">UPI ID: </span>
-                      <span className="font-ledger font-semibold text-[#0F5132]">{sender.upiId}</span>
+                      <span className="font-ledger font-semibold text-[#0B3B2E]">{sender.upiId}</span>
                       <div className="text-[9.5px] text-slate-500 mt-0.5">
                         Pre-filled for exact net payable ({formatCurrency(totals.netPayable, currency)}).
                       </div>
@@ -841,7 +843,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
               <div className="divide-y divide-slate-100 text-[10.5px]">
                 <div className="flex items-center justify-between px-3 py-2">
                   <span className="text-slate-600 font-medium">Subtotal (Taxable)</span>
-                  <span className="font-ledger font-semibold text-[#0B131E]">
+                  <span className="font-ledger font-semibold text-[#13221C]">
                     {formatCurrency(totals.subtotal, currency)}
                   </span>
                 </div>
@@ -869,41 +871,41 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                     </span>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between px-3 py-1.5 bg-[#FFFBEB]/60 print:bg-white">
-                    <span className="text-[#B45309]">GST (Export LUT 0%)</span>
-                    <span className="font-ledger text-[#B45309]">
+                  <div className="flex items-center justify-between px-3 py-1.5 bg-[#E6F2EC]/60 print:bg-white">
+                    <span className="text-[#0F4C3A]">GST (Export LUT 0%)</span>
+                    <span className="font-ledger text-[#0F4C3A]">
                       {formatCurrency(0, currency)}
                     </span>
                   </div>
                 )}
 
                 <div className="flex items-center justify-between px-3 py-2 bg-slate-50 print:bg-white border-t border-slate-200">
-                  <span className="font-semibold text-[#0B131E]">Total Invoice Value</span>
-                  <span className="font-ledger font-bold text-[#0B131E]">
+                  <span className="font-semibold text-[#13221C]">Total Invoice Value</span>
+                  <span className="font-ledger font-bold text-[#13221C]">
                     {formatCurrency(totals.invoiceTotal, currency)}
                   </span>
                 </div>
 
                 {invoice.tds.enabled && totals.tdsAmount > 0 && (
-                  <div className="flex items-center justify-between px-3 py-2 bg-[#FFFBEB] print:bg-white">
+                  <div className="flex items-center justify-between px-3 py-2 bg-[#E6F2EC] print:bg-white">
                     <div>
-                      <span className="font-semibold text-[#92400E]">
+                      <span className="font-semibold text-[#0B3B2E]">
                         Less: TDS @ {totals.tdsRate}%
                       </span>
-                      <span className="block text-[8.5px] text-[#B45309]">
+                      <span className="block text-[8.5px] text-[#0F4C3A]">
                         ({tdsSectionLabel} on taxable value)
                       </span>
                     </div>
-                    <span className="font-ledger font-semibold text-[#B45309]">
+                    <span className="font-ledger font-semibold text-[#0F4C3A]">
                       -{formatCurrency(totals.tdsAmount, currency)}
                     </span>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-between bg-[#0B131E] px-3.5 py-3 text-white">
+              <div className="flex items-center justify-between bg-[#0B3B2E] px-3.5 py-3 text-white">
                 <div>
-                  <div className="font-ledger text-[9px] font-semibold uppercase tracking-widest text-[#86EFAC]">
+                  <div className="font-ledger text-[9px] font-semibold uppercase tracking-widest text-[#D6ECE1]">
                     Net Payable
                   </div>
                   <div className="text-[8.5px] text-slate-400">
@@ -944,7 +946,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
                       .filter((s) => s.rate > 0)
                       .map((slab) => (
                         <tr key={slab.rate}>
-                          <td className="py-1 px-2 font-semibold text-[#0B131E]">{slab.rate}%</td>
+                          <td className="py-1 px-2 font-semibold text-[#13221C]">{slab.rate}%</td>
                           <td className="py-1 px-2 text-right text-slate-700">
                             {formatIndianNumber(slab.taxableAmount)}
                           </td>
@@ -983,7 +985,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
 
         <div className="text-right shrink-0">
           <div className="h-9 w-40 border-b border-dashed border-slate-300 ml-auto" />
-          <div className="mt-1 text-[10px] font-semibold text-[#0B131E]">
+          <div className="mt-1 text-[10px] font-semibold text-[#13221C]">
             For {sender.businessName || 'Authorized Signatory'}
           </div>
           <div className="text-[9px] text-slate-400">Authorized Signatory</div>

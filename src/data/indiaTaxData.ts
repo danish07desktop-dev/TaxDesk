@@ -132,6 +132,9 @@ export function createSampleInvoice(): InvoiceData {
   return {
     id: 'inv-sample-001',
     status: 'draft',
+    amountPaid: 0,
+    reminderCount: 0,
+    dueDate: getPlusDaysIso(15),
     template: 'classic',
     sender: {
       businessName: 'Arjun Mehta Studio',
@@ -143,11 +146,13 @@ export function createSampleInvoice(): InvoiceData {
       phone: '+91 98765 43210',
       upiId: 'arjunmehta@okaxis',
       logoBase64: '',
+      signatureBase64: '',
       bankDetails: 'HDFC Bank • A/C: 50200012345678\nIFSC: HDFC0000123 • Indiranagar Branch',
     },
     client: {
       name: 'Priya Nair',
       company: 'NovaStack Technologies Pvt Ltd',
+      phone: '',
       gstin: '27AABCN9876K1Z2',
       address: '701, One BKC, Bandra Kurla Complex\nMumbai, Maharashtra 400051',
       country: 'India',
@@ -187,6 +192,13 @@ export function createSampleInvoice(): InvoiceData {
       rate: 10,
       section: '194J',
     },
+    recurring: {
+      enabled: false,
+      frequency: 'monthly',
+      nextRunDate: '',
+      autoIncrementNumber: true,
+    },
+    showTaxDeskBranding: true,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -195,6 +207,9 @@ export function createBlankInvoice(preserveSender?: InvoiceData['sender'], nextI
   return {
     id: `inv-${Date.now()}`,
     status: 'draft',
+    amountPaid: 0,
+    reminderCount: 0,
+    dueDate: getPlusDaysIso(15),
     template: 'classic',
     sender: preserveSender
       ? { ...preserveSender }
@@ -208,11 +223,13 @@ export function createBlankInvoice(preserveSender?: InvoiceData['sender'], nextI
           phone: '',
           upiId: '',
           logoBase64: '',
+          signatureBase64: '',
           bankDetails: '',
         },
     client: {
       name: '',
       company: '',
+      phone: '',
       gstin: '',
       address: '',
       country: 'India',
@@ -244,6 +261,13 @@ export function createBlankInvoice(preserveSender?: InvoiceData['sender'], nextI
       rate: 10,
       section: '194J',
     },
+    recurring: {
+      enabled: false,
+      frequency: 'monthly',
+      nextRunDate: '',
+      autoIncrementNumber: true,
+    },
+    showTaxDeskBranding: true,
     updatedAt: new Date().toISOString(),
   };
 }
