@@ -1,177 +1,175 @@
-import { useState, type FormEvent } from 'react';
-import {
-  ArrowRight,
-  Check,
-  Crown,
-  FileSpreadsheet,
-  Repeat,
-  ShieldCheck,
-  Sparkles,
-  Users,
-} from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, Check, Crown } from 'lucide-react';
+import type { AuthMode } from './AuthModal';
 import type { AppRoute } from '../types/invoice';
 
 interface PricingPageProps {
   onNavigate: (route: AppRoute) => void;
-  onNotify: (text: string, tone?: 'success' | 'info' | 'tax' | 'amber') => void;
+  onOpenAuth: (mode: AuthMode) => void;
 }
 
-const WAITLIST_KEY = 'taxdesk_pro_waitlist_v1';
+type BillingPeriod = 'monthly' | 'yearly';
 
-export function PricingPage({ onNavigate, onNotify }: PricingPageProps) {
-  const [email, setEmail] = useState('');
-  const [joined, setJoined] = useState<boolean>(() => {
-    try {
-      return Boolean(window.localStorage.getItem(WAITLIST_KEY));
-    } catch {
-      return false;
-    }
-  });
+const PLANS = [
+  {
+    name: 'Free',
+    description: 'Everything you need to get started with professional invoicing.',
+    monthlyPrice: '₹0',
+    yearlyPrice: '₹0',
+    features: [
+      'Unlimited GST & TDS invoices',
+      'All 3 invoice templates',
+      'Automatic GST and TDS calculations',
+      'UPI QR codes and local drafts',
+    ],
+    action: 'Start for free',
+    free: true,
+  },
+  {
+    name: 'Pro',
+    description: 'A smoother workflow for independent professionals and studios.',
+    monthlyPrice: '₹149',
+    yearlyPrice: '₹999',
+    features: [
+      'Everything in Free',
+      'Remove TaxDesk branding',
+      'CA-ready CSV / GSTR-1 exports',
+      'Saved client directory',
+    ],
+    action: 'Get Pro',
+    popular: true,
+  },
+  {
+    name: 'Business',
+    description: 'More control for teams handling recurring client work.',
+    monthlyPrice: '₹499',
+    yearlyPrice: '₹4,999',
+    features: [
+      'Everything in Pro',
+      'Recurring invoices and reminders',
+      'Team-ready workflow tools',
+      'Priority support',
+    ],
+    action: 'Choose Business',
+  },
+];
 
-  const handleJoin = (e: FormEvent) => {
-    e.preventDefault();
-    const cleaned = email.trim();
-    if (!cleaned || !cleaned.includes('@')) {
-      onNotify('Please enter a valid email address.', 'amber');
-      return;
-    }
-    try {
-      window.localStorage.setItem(WAITLIST_KEY, cleaned);
-    } catch {
-      // ignore storage errors
-    }
-    setJoined(true);
-    setEmail('');
-    onNotify('Added to TaxDesk Pro early-access waitlist (stored locally)!', 'success');
-  };
+export function PricingPage({ onNavigate, onOpenAuth }: PricingPageProps) {
+  const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>('monthly');
 
   return (
     <div className="no-print animate-page-enter">
-      {/* Dark Contrast Header */}
-      <section className="obsidian-panel text-white py-14 sm:py-16">
-        <div className="mx-auto max-w-[1160px] px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1 font-ledger text-[10.5px] font-semibold uppercase tracking-widest text-[#86EFAC]">
-            <Crown className="h-3.5 w-3.5" />
-            Simple, Honest Pricing
+      <section className="obsidian-panel py-14 text-white sm:py-16">
+        <div className="mx-auto max-w-[1160px] space-y-4 px-4 text-center sm:px-6 lg:px-8">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1 font-ledger text-xs font-semibold uppercase tracking-widest text-[#86EFAC]">
+            <Crown className="h-4 w-4" />
+            Straightforward plans
           </div>
-          <h1 className="font-editorial text-4xl sm:text-5xl font-medium tracking-tight">
-            Free forever for solo invoicing.
-            <br />
-            <em className="italic text-[#86EFAC] font-normal">Pro built for CA-ready studios.</em>
+          <h1 className="font-editorial text-4xl font-medium tracking-tight sm:text-5xl">
+            The right plan for your next invoice.
           </h1>
-          <p className="mx-auto max-w-xl text-sm sm:text-base text-slate-300 leading-relaxed">
-            No lock-in, no mandatory accounts. Upgrade later only if you want multi-client directories, automated CA CSV/GSTR-1 exports, and watermark-free branding.
+          <p className="mx-auto max-w-2xl text-base leading-relaxed text-slate-300">
+            Start free, then upgrade when your business needs more room to grow.
           </p>
         </div>
       </section>
 
-      {/* Pricing Cards */}
-      <section className="mx-auto max-w-[1160px] px-4 sm:px-6 lg:px-8 -mt-8 pb-16">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-          {/* Free Tier */}
-          <div className="surface-card rounded-3xl p-8 flex flex-col justify-between gap-8">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="font-ledger text-[10.5px] font-semibold uppercase tracking-widest text-slate-500">
-                  Core Utility
-                </span>
-                <span className="rounded-full border border-[#16A34A]/30 bg-[#16A34A]/10 px-2.5 py-0.5 font-ledger text-[10px] font-bold text-[#0F5132]">
-                  AVAILABLE NOW
-                </span>
-              </div>
-              <h2 className="mt-3 font-editorial text-3xl font-medium text-[#0B131E]">Free Forever</h2>
-              <div className="mt-4 flex items-baseline gap-1.5">
-                <span className="font-ledger text-4xl font-bold text-[#0B131E]">₹0</span>
-                <span className="text-sm text-slate-500">/ forever · no card needed</span>
-              </div>
-
-              <ul className="mt-7 space-y-3 text-sm text-slate-700">
-                {[
-                  'Unlimited GST & TDS invoices in browser',
-                  'Auto CGST/SGST vs IGST vs 0% Export LUT',
-                  '3 A4 templates (Classic, Minimal, CA Tax Sheet)',
-                  'Dynamic scannable UPI QR code for INR payouts',
-                  'Indian Lakh/Crore amount in words',
-                  'Rate Lab + Section 44ADA comparison',
-                  '100% private localStorage drafts & logo',
-                ].map((feat) => (
-                  <li key={feat} className="flex items-start gap-2.5">
-                    <Check className="h-4 w-4 text-[#0F5132] shrink-0 mt-0.5" />
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('/invoices')}
-              className="btn-press w-full flex items-center justify-center gap-2 rounded-full bg-[#0F5132] py-3 text-sm font-semibold text-white hover:bg-[#0B3F27] cursor-pointer"
-            >
-              Open Invoice Studio
-              <ArrowRight className="h-4 w-4" />
-            </button>
+      <section className="mx-auto max-w-[1240px] px-4 pb-16 pt-10 sm:px-6 lg:px-8">
+        <div className="mb-8 flex flex-col items-center gap-4">
+          <div className="inline-flex items-center rounded-full border border-slate-900/10 bg-white p-1 shadow-sm" aria-label="Billing period">
+            {(['monthly', 'yearly'] as const).map((period) => (
+              <button
+                key={period}
+                type="button"
+                onClick={() => setBillingPeriod(period)}
+                aria-pressed={billingPeriod === period}
+                className={`rounded-full px-5 py-2.5 text-sm font-semibold capitalize transition-colors ${
+                  billingPeriod === period
+                    ? 'bg-[#0F5132] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#0B131E]'
+                }`}
+              >
+                {period}
+                {period === 'yearly' && (
+                  <span className="ml-2 inline-flex items-center rounded-full bg-[#16A34A]/15 px-2 py-0.5 text-xs font-bold text-[#0F5132]">
+                    Save more
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
+          <p className="text-sm text-slate-500">Choose monthly flexibility or save with annual billing.</p>
+        </div>
 
-          {/* Pro Tier */}
-          <div className="obsidian-panel rounded-3xl p-8 text-white flex flex-col justify-between gap-8 border border-white/10 shadow-2xl">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="font-ledger text-[10.5px] font-semibold uppercase tracking-widest text-[#86EFAC]">
-                  TaxDesk Pro
-                </span>
-                <span className="rounded-full border border-[#B45309]/50 bg-[#B45309]/20 px-2.5 py-0.5 font-ledger text-[10px] font-bold text-[#FCD34D]">
-                  EARLY ACCESS
-                </span>
-              </div>
-              <h2 className="mt-3 font-editorial text-3xl font-medium">Studio &amp; CA Suite</h2>
-              <div className="mt-4 flex items-baseline gap-1.5">
-                <span className="font-ledger text-4xl font-bold">₹299</span>
-                <span className="text-sm text-slate-400">/ month (planned launch price)</span>
-              </div>
+        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
+          {PLANS.map((plan) => {
+            const highlighted = Boolean(plan.popular);
+            return (
+              <article
+                key={plan.name}
+                className={`relative flex flex-col justify-between gap-8 rounded-3xl border p-6 sm:p-8 ${
+                  highlighted
+                    ? 'obsidian-panel border-[#16A34A]/40 text-white shadow-2xl ring-1 ring-[#16A34A]/20'
+                    : 'surface-card text-[#0B131E]'
+                }`}
+              >
+                {highlighted && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#16A34A] px-4 py-1 font-ledger text-xs font-bold uppercase tracking-wider text-white shadow-lg">
+                    Most Popular
+                  </div>
+                )}
 
-              <ul className="mt-7 space-y-3 text-sm text-slate-200">
-                {[
-                  { icon: Sparkles, text: 'Remove “Made with TaxDesk” footer watermark' },
-                  { icon: FileSpreadsheet, text: 'One-click CA CSV / Excel & GSTR-1 export' },
-                  { icon: Users, text: 'Saved Clients Directory & auto-fill GSTINs' },
-                  { icon: Repeat, text: 'Recurring monthly retainers & reminders' },
-                  { icon: ShieldCheck, text: 'Optional encrypted cloud sync across devices' },
-                ].map((feat) => {
-                  const Icon = feat.icon;
-                  return (
-                    <li key={feat.text} className="flex items-start gap-2.5">
-                      <Icon className="h-4 w-4 text-[#86EFAC] shrink-0 mt-0.5" />
-                      <span>{feat.text}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+                <div>
+                  <div className={`font-ledger text-xs font-semibold uppercase tracking-widest ${highlighted ? 'text-[#86EFAC]' : 'text-slate-500'}`}>
+                    {plan.name}
+                  </div>
+                  <p className={`mt-2 min-h-12 text-sm leading-relaxed ${highlighted ? 'text-slate-300' : 'text-slate-600'}`}>
+                    {plan.description}
+                  </p>
 
-            {joined ? (
-              <div className="rounded-2xl border border-[#16A34A]/40 bg-[#16A34A]/15 px-4 py-3.5 text-center text-sm font-medium text-[#86EFAC]">
-                You’re on the Pro early-access waitlist!
-              </div>
-            ) : (
-              <form onSubmit={handleJoin} className="flex flex-col sm:flex-row gap-2.5">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@studio.in"
-                  className="flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#86EFAC]"
-                  aria-label="Email for Pro waitlist"
-                />
+                  <div className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className={`font-ledger text-4xl font-bold sm:text-5xl ${highlighted ? 'text-white' : 'text-[#0B131E]'}`}>
+                      {billingPeriod === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice}
+                    </span>
+                    <span className={`text-sm ${highlighted ? 'text-slate-400' : 'text-slate-500'}`}>
+                      {plan.free
+                        ? '/ forever'
+                        : billingPeriod === 'yearly'
+                          ? '/ year, billed yearly'
+                          : '/ month, billed monthly'}
+                    </span>
+                  </div>
+                  {billingPeriod === 'yearly' && !plan.free && (
+                    <p className={`mt-1 text-xs ${highlighted ? 'text-slate-400' : 'text-slate-500'}`}>
+                      One annual payment
+                    </p>
+                  )}
+
+                  <ul className="mt-7 space-y-4 text-sm">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-3">
+                        <Check className={`mt-0.5 h-5 w-5 shrink-0 ${highlighted ? 'text-[#86EFAC]' : 'text-[#0F5132]'}`} />
+                        <span className={highlighted ? 'text-slate-200' : 'text-slate-700'}>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
                 <button
-                  type="submit"
-                  className="btn-press rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#0B131E] hover:bg-[#F6F5F0] cursor-pointer shrink-0"
+                  type="button"
+                  onClick={() => plan.free ? onNavigate('/invoices') : onOpenAuth('signup')}
+                  className={`btn-press inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-base font-semibold ${
+                    highlighted
+                      ? 'bg-white text-[#0B131E] hover:bg-[#F6F5F0]'
+                      : 'bg-[#0F5132] text-white hover:bg-[#0B3F27]'
+                  }`}
                 >
-                  Join Waitlist
+                  {plan.action}
+                  <ArrowRight className="h-4 w-4" />
                 </button>
-              </form>
-            )}
-          </div>
+              </article>
+            );
+          })}
         </div>
       </section>
     </div>

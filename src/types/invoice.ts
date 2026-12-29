@@ -10,7 +10,14 @@ export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue';
 
 export type InvoiceTemplate = 'classic' | 'minimal' | 'ca-sheet';
 
-export type AppRoute = '/' | '/invoices' | '/rate-calculator' | '/guides' | '/pricing';
+export type AppRoute =
+  | '/'
+  | '/invoices'
+  | '/rate-calculator'
+  | '/guides'
+  | '/pricing'
+  | '/privacy-policy'
+  | '/terms-of-service';
 
 export interface SenderDetails {
   businessName: string;

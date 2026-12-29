@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { BookOpen, Calculator, Crown, Download, FileText, Menu, X } from 'lucide-react';
+import type { AuthMode } from './AuthModal';
 import type { AppRoute } from '../types/invoice';
 
 interface NavbarProps {
   route: AppRoute;
   onNavigate: (route: AppRoute) => void;
   onDownloadPdf: () => void;
+  onOpenAuth: (mode: AuthMode) => void;
 }
 
 const NAV_ITEMS: Array<{ route: AppRoute; label: string; icon: typeof FileText }> = [
@@ -15,7 +17,7 @@ const NAV_ITEMS: Array<{ route: AppRoute; label: string; icon: typeof FileText }
   { route: '/pricing', label: 'Pricing', icon: Crown },
 ];
 
-export function Navbar({ route, onNavigate, onDownloadPdf }: NavbarProps) {
+export function Navbar({ route, onNavigate, onDownloadPdf, onOpenAuth }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isDarkHero = route === '/';
@@ -90,7 +92,7 @@ export function Navbar({ route, onNavigate, onDownloadPdf }: NavbarProps) {
                 type="button"
                 id={`nav-${item.route.replace('/', '')}`}
                 onClick={() => handleNav(item.route)}
-                className={`btn-press flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer ${
+                className={`btn-press flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[15px] font-semibold cursor-pointer ${
                   active
                     ? isDarkHero
                       ? 'bg-white text-[#0B131E] shadow-sm'
@@ -109,12 +111,21 @@ export function Navbar({ route, onNavigate, onDownloadPdf }: NavbarProps) {
 
         {/* Right CTA */}
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenAuth('login')}
+            className={`hidden xl:inline-flex rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
+              isDarkHero ? 'text-slate-200 hover:bg-white/10' : 'text-slate-700 hover:bg-slate-900/5'
+            }`}
+          >
+            Log in
+          </button>
           {route === '/invoices' ? (
             <button
               type="button"
               id="nav-download-pdf"
               onClick={onDownloadPdf}
-              className="btn-press hidden sm:inline-flex items-center gap-2 rounded-full bg-[#0F5132] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#0B3F27] cursor-pointer"
+              className="btn-press hidden sm:inline-flex items-center gap-2 rounded-full bg-[#0F5132] px-4 py-2 text-[15px] font-semibold text-white shadow-sm hover:bg-[#0B3F27] cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               Download PDF
@@ -124,7 +135,7 @@ export function Navbar({ route, onNavigate, onDownloadPdf }: NavbarProps) {
               type="button"
               id="nav-open-studio"
               onClick={() => handleNav('/invoices')}
-              className={`btn-press hidden sm:inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold shadow-sm cursor-pointer ${
+              className={`btn-press hidden sm:inline-flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold shadow-sm cursor-pointer ${
                 isDarkHero
                   ? 'bg-[#16A34A] text-white hover:bg-[#15803D]'
                   : 'bg-[#0F5132] text-white hover:bg-[#0B3F27]'
@@ -196,6 +207,30 @@ export function Navbar({ route, onNavigate, onDownloadPdf }: NavbarProps) {
               </button>
             );
           })}
+          <div className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-900/10 pt-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenAuth('login');
+              }}
+              className={`rounded-full border px-3 py-2.5 text-sm font-semibold ${
+                isDarkHero ? 'border-white/20 text-white' : 'border-slate-900/15 text-[#0B131E]'
+              }`}
+            >
+              Log in
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenAuth('signup');
+              }}
+              className="rounded-full bg-[#0F5132] px-3 py-2.5 text-sm font-semibold text-white"
+            >
+              Sign up
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => {

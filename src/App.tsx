@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Footer } from './components/Footer';
+import { AuthModal, type AuthMode } from './components/AuthModal';
 import { GuidesPage } from './components/GuidesPage';
 import { HomePage } from './components/HomePage';
 import { InvoiceStudio } from './components/InvoiceStudio';
+import { LegalPage } from './components/LegalPage';
 import { Navbar } from './components/Navbar';
 import { PricingPage } from './components/PricingPage';
 import { RateCalculator } from './components/RateCalculator';
@@ -19,7 +21,15 @@ import {
 } from './utils/storage';
 import { calculateInvoiceTotals, determineTaxMode } from './utils/taxCalculations';
 
-const VALID_ROUTES: AppRoute[] = ['/', '/invoices', '/rate-calculator', '/guides', '/pricing'];
+const VALID_ROUTES: AppRoute[] = [
+  '/',
+  '/invoices',
+  '/rate-calculator',
+  '/guides',
+  '/pricing',
+  '/privacy-policy',
+  '/terms-of-service',
+];
 
 function readInitialRoute(): AppRoute {
   if (typeof window === 'undefined') return '/';
@@ -48,6 +58,8 @@ export function App() {
   });
   const [drafts, setDrafts] = useState<SavedDraftSummary[]>(() => loadSavedDrafts());
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const closeAuthModal = useCallback(() => setAuthMode(null), []);
   const toastTimerRef = useRef<number | null>(null);
   const lastTaxModeRef = useRef<TaxMode>(determineTaxMode(invoice));
 
@@ -264,7 +276,12 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <Navbar route={route} onNavigate={navigate} onDownloadPdf={handlePrint} />
+      <Navbar
+        route={route}
+        onNavigate={navigate}
+        onDownloadPdf={handlePrint}
+        onOpenAuth={setAuthMode}
+      />
 
       <main className="flex-1">
         {route === '/' && (
@@ -291,11 +308,14 @@ export function App() {
           <RateCalculator onApplyRateToInvoice={handleApplyRateToInvoice} />
         )}
         {route === '/guides' && <GuidesPage onNotify={notify} />}
-        {route === '/pricing' && <PricingPage onNavigate={navigate} onNotify={notify} />}
+        {route === '/pricing' && <PricingPage onNavigate={navigate} onOpenAuth={setAuthMode} />}
+        {route === '/privacy-policy' && <LegalPage document="privacy" onNavigate={navigate} />}
+        {route === '/terms-of-service' && <LegalPage document="terms" onNavigate={navigate} />}
       </main>
 
       <Footer onNavigate={navigate} />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <AuthModal mode={authMode} onClose={closeAuthModal} />
     </div>
   );
 }

@@ -89,9 +89,25 @@ export function Footer({ onNavigate }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-10 border-t border-slate-900/[0.08] pt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11.5px] text-slate-500">
+        <div className="mt-10 border-t border-slate-900/[0.08] pt-5 flex flex-col gap-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>© {CURRENT_YEAR} TaxDesk. Made for India’s independent professionals.</span>
-          <span className="font-ledger text-[10.5px]">Zero tracking • LocalStorage only</span>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
+            <button
+              type="button"
+              onClick={() => onNavigate('/privacy-policy')}
+              className="hover:text-[#0F5132]"
+            >
+              Privacy Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/terms-of-service')}
+              className="hover:text-[#0F5132]"
+            >
+              Terms of Service
+            </button>
+          </nav>
+          <span className="font-ledger text-xs">Zero tracking • LocalStorage only</span>
         </div>
       </div>
     </footer>

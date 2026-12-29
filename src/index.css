@@ -5,6 +5,20 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  --text-xs: 0.825rem;
+  --text-sm: 0.9625rem;
+  --text-base: 1.1rem;
+  --text-lg: 1.2375rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.65rem;
+  --text-3xl: 1.925rem;
+  --text-4xl: 2.2rem;
+  --text-5xl: 2.75rem;
+  --text-6xl: 3.3rem;
+  --text-7xl: 4.125rem;
+  --text-8xl: 5.5rem;
+  --text-9xl: 7.7rem;
+
   --color-alabaster: #f6f5f0;
   --color-alabaster-dark: #eceae1;
   --color-obsidian: #0b131e;
@@ -31,6 +45,8 @@
       radial-gradient(rgba(11, 19, 30, 0.045) 0.75px, transparent 0.75px);
     background-size: 20px 20px;
     color: #0b131e;
+    font-size: 1.0625rem;
+    line-height: 1.6;
     overflow-x: hidden;
   }
 
@@ -87,11 +103,11 @@
   /* Form Input Utility Classes */
   .td-label {
     display: block;
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     font-weight: 600;
     letter-spacing: 0.015em;
     color: #475569;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.35rem;
   }
 
   .td-input {
@@ -99,9 +115,9 @@
     border-radius: 0.55rem;
     border: 1px solid rgba(15, 23, 42, 0.13);
     background-color: #ffffff;
-    padding: 0.52rem 0.72rem;
-    font-size: 0.83rem;
-    line-height: 1.35;
+    padding: 0.58rem 0.78rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
     color: #0b131e;
     transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
   }
@@ -123,7 +139,7 @@
   .td-input-mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums lining-nums;
-    font-size: 0.79rem;
+    font-size: 0.86rem;
   }
 }
 
