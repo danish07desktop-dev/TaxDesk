@@ -178,7 +178,7 @@ export function App() {
   const authUserId = authUser?.id ?? null;
   const currentProfile =
     authUser !== null && authProfile !== null && authProfile.id === authUser.id ? authProfile : null;
-  const { plan, isPro } = usePlan(currentProfile?.plan ?? null);
+  const { isPro } = usePlan(currentProfile?.plan ?? null);
   const unlimitedPlan = isPro;
   const savedInvoiceCount = drafts.length + Number(hasSavedInvoice);
   const atFreePlanLimit = !unlimitedPlan && savedInvoiceCount >= FREE_INVOICE_LIMIT;
@@ -1487,8 +1487,8 @@ export function App() {
               onUpdateDraftPayment={(id, status, amountPaid) => void handleUpdateDraftPayment(id, status, amountPaid)}
               onCopyWhatsApp={handleCopyWhatsApp}
               onRecordReminder={(entry) => void handleRecordReminder(entry)}
-              isPro={isPro}
-              onRequirePro={requireProFeature}
+
+
               onClearForm={handleClearForm}
               onLoadSample={handleLoadSample}
               onNotify={notify}
@@ -1520,7 +1520,7 @@ export function App() {
           <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
         ))}
         {route === '/guides' && <GuidesPage onNotify={notify} />}
-        {route === '/pricing' && <PricingPage onNavigate={navigate} onOpenAuth={openAuthModal} currentPlan={plan} />}
+        {route === '/pricing' && <PricingPage onNavigate={navigate} onOpenAuth={openAuthModal} />}
         {route === '/privacy-policy' && <LegalPage document="privacy" onNavigate={navigate} />}
         {route === '/terms-of-service' && <LegalPage document="terms" onNavigate={navigate} />}
       </main>
