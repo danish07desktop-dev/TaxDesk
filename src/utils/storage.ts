@@ -63,6 +63,9 @@ function parseDraft(value: unknown): SavedDraftSummary {
   const amountPaid = typeof value.amountPaid === 'number' && Number.isFinite(value.amountPaid)
     ? Math.max(0, value.amountPaid)
     : data.amountPaid;
+  const advanceReceived = typeof value.advanceReceived === 'number' && Number.isFinite(value.advanceReceived)
+    ? Math.max(0, value.advanceReceived)
+    : data.advanceReceived;
   const dueDate = typeof value.dueDate === 'string' ? value.dueDate : data.dueDate;
   const savedStatus = isInvoiceStatus(value.status) ? value.status : data.status;
   const reminderCount = typeof value.reminderCount === 'number' && Number.isFinite(value.reminderCount)
@@ -88,6 +91,7 @@ function parseDraft(value: unknown): SavedDraftSummary {
     ...value,
     status: normalizedData.status,
     amountPaid: normalizedData.amountPaid,
+    advanceReceived,
     dueDate: normalizedData.dueDate,
     ...(normalizedData.paidAt ? { paidAt: normalizedData.paidAt } : {}),
     ...(normalizedData.lastRemindedAt ? { lastRemindedAt: normalizedData.lastRemindedAt } : {}),

@@ -69,6 +69,9 @@ function mapDraft(value: unknown): SavedDraftSummary {
   }
 
   const amountPaid = Math.max(0, value.amount_paid);
+  const advanceReceived = typeof value.advance_received === 'number' && Number.isFinite(value.advance_received)
+    ? value.advance_received
+    : data.advanceReceived;
   const dueDate = typeof value.due_date === 'string' ? value.due_date : '';
   const paidAt = typeof value.paid_at === 'string' ? value.paid_at : undefined;
   const lastRemindedAt = typeof value.last_reminded_at === 'string' ? value.last_reminded_at : undefined;
@@ -92,6 +95,7 @@ function mapDraft(value: unknown): SavedDraftSummary {
     clientLabel: value.client_label,
     status,
     amountPaid: normalizedAmountPaid,
+    advanceReceived,
     dueDate,
     ...(paidAt ? { paidAt } : {}),
     ...(paymentData.lastRemindedAt ? { lastRemindedAt: paymentData.lastRemindedAt } : {}),
@@ -185,7 +189,7 @@ export async function listInvoiceDrafts(userId: string): Promise<SavedDraftSumma
 export async function readInvoiceDraft(userId: string, draftId: string): Promise<SavedDraftSummary | null> {
   const { data, error } = await requireSupabase()
     .from('invoice_drafts')
-    .select('id,invoice_number,client_label,status,amount_paid,due_date,paid_at,last_reminded_at,reminder_count,net_payable,currency,data,updated_at')
+    .select('id,invoice_number,client_label,status,amount_paid,advance_received,due_date,paid_at,last_reminded_at,reminder_count,net_payable,currency,data,updated_at')
     .eq('user_id', userId)
     .eq('id', draftId)
     .maybeSingle();

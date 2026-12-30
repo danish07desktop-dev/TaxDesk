@@ -1095,7 +1095,7 @@ export function InvoiceStudio({
                                 )}
                               </div>
                               <div className="mt-1 text-sm text-slate-600">
-                                Due {entry.dueDate || 'date not set'} · Billed <span className="tabular-nums">{formatCurrency(entry.netPayable, entry.currency)}</span> · Collected <span className="tabular-nums">{formatCurrency(entry.amountPaid, entry.currency)}</span> · Pending <span className="tabular-nums">{formatCurrency(Math.max(0, entry.netPayable - Math.max(entry.amountPaid, entry.advanceReceived)), entry.currency)}</span>
+                                Due {entry.dueDate || 'date not set'} · Billed <span className="tabular-nums">{formatCurrency(entry.netPayable, entry.currency)}</span> · Collected <span className="tabular-nums">{formatCurrency(entry.amountPaid, entry.currency)}</span> · Pending <span className="tabular-nums">{formatCurrency(Math.max(0, entry.netPayable - Math.max(entry.amountPaid, entry.advanceReceived ?? 0)), entry.currency)}</span>
                                 {entry.data.recurring.enabled && ` · ${entry.data.recurring.frequency} · Next run ${entry.data.recurring.nextRunDate || 'not set'}`}
                               </div>
                               {entry.reminderCount > 0 && (

@@ -107,6 +107,7 @@ export interface SavedDraftSummary {
   clientLabel: string;
   status: InvoiceStatus;
   amountPaid: number;
+  advanceReceived?: number;
   dueDate: string;
   paidAt?: string;
   lastRemindedAt?: string;
