@@ -19,10 +19,7 @@ export function Footer({ onNavigate }: FooterProps) {
               className="flex items-center gap-2.5 cursor-pointer"
             >
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0B3B2E]">
-                <svg viewBox="0 0 32 32" className="h-4.5 w-4.5" aria-hidden="true">
-                  <path d="M8 9.5h16v3.2h-6.3V23h-3.4V12.7H8V9.5z" fill="#FFFFFF" />
-                  <circle cx="22.5" cy="21.5" r="2.6" fill="#CFE5DA" />
-                </svg>
+                <img src="/zyrobill-icon.svg" alt="" className="h-4.5 w-4.5" aria-hidden="true" />
               </div>
               <span className="font-editorial text-xl font-semibold text-[#13221C]">
             ZyroBill

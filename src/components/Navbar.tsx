@@ -111,10 +111,7 @@ export function Navbar({
                 : 'bg-[#0B3B2E] shadow-sm'
             }`}
           >
-            <svg viewBox="0 0 32 32" className="h-5 w-5" aria-hidden="true">
-              <path d="M8 9.5h16v3.2h-6.3V23h-3.4V12.7H8V9.5z" fill="#FFFFFF" />
-              <circle cx="22.5" cy="21.5" r="2.6" fill="#CFE5DA" />
-            </svg>
+            <img src="/zyrobill-icon.svg" alt="" className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="leading-none">
             <div className="flex items-baseline gap-1.5">
