@@ -180,7 +180,7 @@ export function GuidesPage({ onNotify }: GuidesPageProps) {
                 ) : (
                   <img
                     src={MAKER_PHOTO}
-                    alt="TaxDesk maker"
+                     alt="ZyroBill maker"
                     loading="lazy"
                     className="h-full w-full object-cover"
                     onError={() => setMakerImageFailed(true)}
@@ -192,10 +192,10 @@ export function GuidesPage({ onNotify }: GuidesPageProps) {
                   Maker · Vibe coder
                 </div>
                 <h2 className="mt-2 font-editorial text-xl font-medium text-[#13221C]">
-                  Meet the TaxDesk maker
+                  Meet the ZyroBill maker
                 </h2>
                 <p className="mt-2 font-editorial text-lg font-bold leading-relaxed tracking-[-0.02em] text-[#13221C]">
-                  Hey, I'm <span className="text-[#0F4C3A]">Mohd Danish Khan</span>. I don't overcomplicate things. I vibe code tools that look sharp, work fast, and solve real problems. That's how <span className="text-[#0F4C3A]">TaxDesk</span> was built.
+                  Hey, I'm <span className="text-[#0F4C3A]">Mohd Danish Khan</span>. I don't overcomplicate things. I vibe code tools that look sharp, work fast, and solve real problems. That's how <span className="text-[#0F4C3A]">ZyroBill</span> was built.
                 </p>
               </div>
             </article>

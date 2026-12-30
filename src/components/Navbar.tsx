@@ -102,7 +102,7 @@ export function Navbar({
           id="nav-brand-home"
           onClick={() => handleNav('/')}
           className="btn-press flex items-center gap-2.5 text-left group cursor-pointer"
-          aria-label="TaxDesk Home"
+          aria-label="ZyroBill Home"
         >
           <div
             className={`flex h-9 w-9 items-center justify-center rounded-xl transition-transform group-hover:scale-[1.03] ${
@@ -119,7 +119,7 @@ export function Navbar({
           <div className="leading-none">
             <div className="flex items-baseline gap-1.5">
               <span className="font-editorial text-[1.35rem] font-semibold tracking-tight">
-                TaxDesk
+                ZyroBill
               </span>
               <span
                 className={`rounded-full px-1.5 py-0.5 font-ledger text-[9.5px] font-semibold tracking-wider ${

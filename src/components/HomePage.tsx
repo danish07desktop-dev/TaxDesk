@@ -101,7 +101,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
               </h1>
 
               <p className="max-w-xl text-base sm:text-[1.05rem] leading-relaxed text-[#D6ECE1]">
-                Create professional invoices, let TaxDesk calculate CGST/SGST vs IGST and TDS automatically, track payments with
+                Create professional invoices, let ZyroBill calculate CGST/SGST vs IGST and TDS automatically, track payments with
                 advance and balance due, and share a clean PDF with your client — or export a CA-ready CSV at year-end.
               </p>
 
@@ -259,12 +259,12 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
         </div>
       </section>
 
-      {/* What TaxDesk Does for You — 4 Feature Cards */}
+      {/* What ZyroBill Does for You — 4 Feature Cards */}
       <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
           <div className="max-w-2xl">
             <div className="font-ledger text-[11px] font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
-              What TaxDesk Does for You
+              What ZyroBill Does for You
             </div>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#13221C]">
               Simple invoicing, no jargon required.
@@ -285,7 +285,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                 Smart Invoices
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                Fill in your client and work details. TaxDesk handles GST, TDS, and line-item math automatically — no prior tax knowledge needed.
+                Fill in your client and work details. ZyroBill handles GST, TDS, and line-item math automatically — no prior tax knowledge needed.
               </p>
             </div>
           </article>
@@ -357,7 +357,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
             </div>
             <h3 className="font-semibold text-lg text-[#13221C] mb-2">Add client &amp; work</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Enter your client’s name, email, and what you did. Choose your currency and tax rate — TaxDesk handles the rest.
+              Enter your client’s name, email, and what you did. Choose your currency and tax rate — ZyroBill handles the rest.
             </p>
           </div>
           <div className="surface-card rounded-2xl p-7 text-center">
@@ -512,7 +512,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
               Need CA CSV exports, saved client directories, and watermark-free PDFs?
             </h2>
             <p className="text-sm text-[#D6ECE1] leading-relaxed">
-              Our client-side Invoice Studio and Rate Lab will always remain free. Explore the upcoming TaxDesk Pro roadmap for studios and high-volume retainers.
+              Our client-side Invoice Studio and Rate Lab will always remain free. Explore the upcoming ZyroBill Pro roadmap for studios and high-volume retainers.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">

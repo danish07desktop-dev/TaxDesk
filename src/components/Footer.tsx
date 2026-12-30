@@ -25,7 +25,7 @@ export function Footer({ onNavigate }: FooterProps) {
                 </svg>
               </div>
               <span className="font-editorial text-xl font-semibold text-[#13221C]">
-                TaxDesk
+            ZyroBill
               </span>
             </button>
             <p className="text-xs leading-relaxed text-slate-600 max-w-sm">
@@ -67,7 +67,7 @@ export function Footer({ onNavigate }: FooterProps) {
 
           <div className="md:col-span-4 space-y-2.5">
             <div className="font-ledger text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-              TaxDesk Pro Roadmap
+              ZyroBill Pro Roadmap
             </div>
             <ul className="space-y-2 text-[13px] font-medium text-slate-700">
               <li>
@@ -90,7 +90,7 @@ export function Footer({ onNavigate }: FooterProps) {
         </div>
 
         <div className="mt-10 border-t border-[#C8D6CE] pt-5 flex flex-col gap-3 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <span>© {CURRENT_YEAR} TaxDesk. Made for India’s independent professionals.</span>
+          <span>© {CURRENT_YEAR} ZyroBill. Made for India's independent professionals.</span>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
             <button
               type="button"

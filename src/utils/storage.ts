@@ -3,9 +3,13 @@ import { getEffectiveInvoiceStatus, isInvoiceStatus, normalizeInvoicePaymentFiel
 import { calculateInvoiceTotals } from './taxCalculations';
 
 const STORAGE_KEYS = {
-  CURRENT_INVOICE: 'taxdesk_current_invoice_v1',
-  SENDER_PROFILE: 'taxdesk_sender_profile_v1',
-  DRAFTS: 'taxdesk_saved_drafts_v1',
+  CURRENT_INVOICE: 'zyrobill_current_invoice_v1',
+  SENDER_PROFILE: 'zyrobill_sender_profile_v1',
+  DRAFTS: 'zyrobill_saved_drafts_v1',
+  // Legacy keys for backward-compatible reads
+  LEGACY_CURRENT_INVOICE: 'taxdesk_current_invoice_v1',
+  LEGACY_SENDER_PROFILE: 'taxdesk_sender_profile_v1',
+  LEGACY_DRAFTS: 'taxdesk_saved_drafts_v1',
 } as const;
 
 export interface LegacyWorkspaceData {
@@ -112,9 +116,19 @@ export function readLegacyWorkspace(): LegacyWorkspaceData {
   }
 
   try {
-    const currentRaw = storage.getItem(STORAGE_KEYS.CURRENT_INVOICE);
-    const senderRaw = storage.getItem(STORAGE_KEYS.SENDER_PROFILE);
-    const draftsRaw = storage.getItem(STORAGE_KEYS.DRAFTS);
+    // Try new zyrobill_ keys first, fall back to legacy taxdesk_ keys
+    let currentRaw = storage.getItem(STORAGE_KEYS.CURRENT_INVOICE);
+    if (!currentRaw) {
+      currentRaw = storage.getItem(STORAGE_KEYS.LEGACY_CURRENT_INVOICE);
+    }
+    let senderRaw = storage.getItem(STORAGE_KEYS.SENDER_PROFILE);
+    if (!senderRaw) {
+      senderRaw = storage.getItem(STORAGE_KEYS.LEGACY_SENDER_PROFILE);
+    }
+    let draftsRaw = storage.getItem(STORAGE_KEYS.DRAFTS);
+    if (!draftsRaw) {
+      draftsRaw = storage.getItem(STORAGE_KEYS.LEGACY_DRAFTS);
+    }
     const currentInvoice = currentRaw ? parseInvoice(JSON.parse(currentRaw)) : null;
     const senderProfile = senderRaw ? parseSenderProfile(JSON.parse(senderRaw)) : null;
     let drafts: SavedDraftSummary[] = [];
@@ -150,6 +164,9 @@ export function clearLegacyWorkspace(): void {
     storage.removeItem(STORAGE_KEYS.CURRENT_INVOICE);
     storage.removeItem(STORAGE_KEYS.SENDER_PROFILE);
     storage.removeItem(STORAGE_KEYS.DRAFTS);
+    storage.removeItem(STORAGE_KEYS.LEGACY_CURRENT_INVOICE);
+    storage.removeItem(STORAGE_KEYS.LEGACY_SENDER_PROFILE);
+    storage.removeItem(STORAGE_KEYS.LEGACY_DRAFTS);
   } catch {
     throw new Error('Imported data is saved, but old browser copies could not be removed.');
   }

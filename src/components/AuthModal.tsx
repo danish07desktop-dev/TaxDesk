@@ -128,7 +128,7 @@ export function AuthModal({
 
         <div key={activeMode} className="mb-6 animate-fade-up">
           <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
-            TaxDesk account
+            ZyroBill account
           </div>
           <h2 id="auth-modal-title" className="mt-2 font-editorial text-3xl font-medium text-[#13221C]">
             {activeMode === 'login'
@@ -141,12 +141,12 @@ export function AuthModal({
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
             {activeMode === 'login'
-              ? 'Sign in to continue to your TaxDesk workspace.'
+              ? 'Sign in to continue to your ZyroBill workspace.'
               : activeMode === 'signup'
-                ? 'Get ready to manage your work with TaxDesk.'
+                ? 'Get ready to manage your work with ZyroBill.'
                 : activeMode === 'forgot'
                   ? 'We’ll email you a secure link to choose a new password.'
-                  : 'Choose a new password for your TaxDesk account.'}
+                  : 'Choose a new password for your ZyroBill account.'}
           </p>
         </div>
 
@@ -281,7 +281,7 @@ export function AuthModal({
               ? 'Your password will update securely through Supabase.'
               : activeMode === 'forgot'
                 ? 'If an account exists for that address, Supabase will send a reset email.'
-                : 'Your TaxDesk account keeps your access in sync across sessions.'}
+                : 'Your ZyroBill account keeps your access in sync across sessions.'}
         </p>
       </section>
     </div>

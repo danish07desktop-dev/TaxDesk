@@ -115,7 +115,7 @@ function csvCell(value: string | number): string {
 
 export function buildCaReportCsv(rows: CaReportRow[], filters: CaReportFilters): string {
   const csvRows: Array<Array<string | number>> = [
-    ['TaxDesk CA GST & TDS Report'],
+    ['ZyroBill CA GST & TDS Report'],
     ['Invoice date from', filters.startDate || 'Any', 'Invoice date to', filters.endDate || 'Any', 'Status', filters.status],
     [],
     [
@@ -204,7 +204,7 @@ export function downloadCaReportCsv(rows: CaReportRow[], filters: CaReportFilter
   const statusPart = filters.status === 'all' ? 'all-statuses' : filters.status;
   const rangePart = `${filters.startDate || 'all-dates'}-to-${filters.endDate || 'all-dates'}`;
   anchor.href = url;
-  anchor.download = `TaxDesk-CA-report-${rangePart}-${statusPart}.csv`;
+  anchor.download = `zyrobill-CA-report-${rangePart}-${statusPart}.csv`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

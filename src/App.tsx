@@ -757,7 +757,7 @@ export function App() {
     const prevTitle = document.title;
     const safeInvNo = (invoice.meta.invoiceNumber || 'Invoice').replace(/[^\w-]+/g, '_');
     const safeClient = (invoice.client.company || invoice.client.name || '').replace(/[^\w-]+/g, '_');
-    document.title = safeClient ? `${safeInvNo}_${safeClient}_TaxDesk` : `${safeInvNo}_TaxDesk`;
+    document.title = safeClient ? `${safeInvNo}_${safeClient}_ZyroBill` : `${safeInvNo}_ZyroBill`;
 
     if (route !== '/invoices') {
       navigate('/invoices');

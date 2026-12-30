@@ -389,7 +389,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
         </div>
 
         <div className="mt-4 flex items-center justify-between font-ledger text-[8.5px] text-slate-400">
-          <span>Made with TaxDesk · CA Tax Sheet Template</span>
+          <span>Made with ZyroBill · CA Tax Sheet Template</span>
           <span>Computer-generated GST invoice</span>
         </div>
       </article>
@@ -613,7 +613,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
 
         <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between text-[9.5px] text-slate-400">
           <span>{sender.businessName || 'Your Studio'} · {sender.state || 'India'}</span>
-          <span className="font-ledger">Made with TaxDesk</span>
+          <span className="font-ledger">Made with ZyroBill</span>
         </div>
       </article>
     );
@@ -1059,7 +1059,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
       <div className="mt-8 pt-4 border-t border-slate-200 flex items-end justify-between gap-4">
         <div className="text-[9.5px] text-slate-400 leading-relaxed">
           <div className="font-editorial text-[11px] font-semibold text-slate-600">
-            Made with TaxDesk
+            Made with ZyroBill
           </div>
           <div>Computer-generated GST invoice · No physical signature required</div>
         </div>

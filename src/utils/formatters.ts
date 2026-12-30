@@ -172,7 +172,7 @@ export function incrementInvoiceNumber(current: string): string {
 
 export function buildUpiUri(upiId: string, payeeName: string, amount: number, invoiceNumber: string): string {
   const pa = upiId.trim();
-  const pn = (payeeName.trim() || 'TaxDesk User').slice(0, 40);
+  const pn = (payeeName.trim() || 'ZyroBill User').slice(0, 40);
   const am = round2(Math.max(0, amount)).toFixed(2);
   const tn = invoiceNumber.trim() ? `Invoice ${invoiceNumber.trim()}` : 'Invoice Payment';
   const params = new URLSearchParams({

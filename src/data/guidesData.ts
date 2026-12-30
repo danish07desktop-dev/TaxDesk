@@ -89,7 +89,7 @@ export const GUIDE_CARDS: GuideCardItem[] = [
     keyTakeaways: [
       'Covers IT engineers, designers, consultants, architects, lawyers, doctors, and technical freelancers.',
       'Enhanced limit of ₹75 lakh applies when cash receipts are 5% or less of total gross receipts.',
-      'Use TaxDesk’s Rate Lab to compare your estimated tax under Regular vs Section 44ADA before quoting annual retainers.',
+      'Use ZyroBill’s Rate Lab to compare your estimated tax under Regular vs Section 44ADA before quoting annual retainers.',
     ],
   },
   {
@@ -102,7 +102,7 @@ export const GUIDE_CARDS: GuideCardItem[] = [
     accent: 'emerald',
     keyTakeaways: [
       'Aggregate annual turnover crossing ₹20 lakh in most states requires GST registration.',
-      'Wait: You can still use TaxDesk without GSTIN by leaving GSTIN blank and setting line item GST rates to 0%.',
+      'Wait: You can still use ZyroBill without GSTIN by leaving GSTIN blank and setting line item GST rates to 0%.',
       'Keep invoice numbers sequential per financial year (e.g., TXD-2026-001, TXD-2026-002).',
     ],
   },
@@ -116,7 +116,7 @@ export const GUIDE_CARDS: GuideCardItem[] = [
     accent: 'amber',
     keyTakeaways: [
       'Collect Form 16A quarterly from corporate clients after they file their TDS returns.',
-      'Match invoice-wise TDS deductions shown in TaxDesk drafts against your AIS / Form 26AS.',
+      'Match invoice-wise TDS deductions shown in ZyroBill drafts against your AIS / Form 26AS.',
       'Remember: TDS is a tax credit (advance tax paid on your behalf), not a permanent loss of income.',
     ],
   },

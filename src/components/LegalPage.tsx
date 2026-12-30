@@ -13,11 +13,11 @@ const LEGAL_CONTENT = {
     eyebrow: 'Your information',
     title: 'Privacy Policy',
     introduction:
-      'TaxDesk stores account workspaces in the Supabase project configured for the app. Guest edits stay in memory in your current tab and are not saved across reloads.',
+      'ZyroBill stores account workspaces in the Supabase project configured for the app. Guest edits stay in memory in your current tab and are not saved across reloads.',
     sections: [
       {
         title: 'Account and workspace information',
-        body: 'When you sign in, Supabase handles your authentication and TaxDesk loads your profile, invoice, saved drafts, and rate-calculation inputs. Workspace rows are associated with your account and the supplied schema applies row-level security so authenticated users can access only their own rows.',
+        body: 'When you sign in, Supabase handles your authentication and ZyroBill loads your profile, invoice, saved drafts, and rate-calculation inputs. Workspace rows are associated with your account and the supplied schema applies row-level security so authenticated users can access only their own rows.',
       },
       {
         title: 'Guest work and imports',
@@ -30,14 +30,14 @@ const LEGAL_CONTENT = {
     ],
   },
   terms: {
-    eyebrow: 'Using TaxDesk',
+    eyebrow: 'Using ZyroBill',
     title: 'Terms of Service',
     introduction:
-      'TaxDesk provides tools to help prepare invoices and estimate related amounts. By using the app, you agree to these basic terms.',
+      'ZyroBill provides tools to help prepare invoices and estimate related amounts. By using the app, you agree to these basic terms.',
     sections: [
       {
         title: 'Your responsibility',
-        body: 'You are responsible for reviewing invoice details, calculations, and documents before using or sharing them. TaxDesk does not replace advice from a qualified tax, legal, or accounting professional.',
+        body: 'You are responsible for reviewing invoice details, calculations, and documents before using or sharing them. ZyroBill does not replace advice from a qualified tax, legal, or accounting professional.',
       },
       {
         title: 'No professional advice',
@@ -68,7 +68,7 @@ export function LegalPage({ document, onNavigate }: LegalPageProps) {
           className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-[#0B3B2E] hover:text-[#093327]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to TaxDesk
+          Back to ZyroBill
         </button>
         <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
           {content.eyebrow}

@@ -32,7 +32,7 @@ const PLANS = [
     yearlyPrice: '₹999',
     features: [
       'Everything in Free',
-      'Remove TaxDesk branding',
+      'Remove ZyroBill branding',
       'CA-ready CSV / GSTR-1 exports',
       'Saved client directory',
     ],

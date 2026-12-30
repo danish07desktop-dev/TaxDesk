@@ -283,12 +283,12 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'When should I charge CGST + SGST vs IGST?',
     answer:
-      'If your business state (Supplier State) and your client’s state (Place of Supply) are the same within India, it is an intra-state supply — split the GST rate equally into CGST and SGST (for example, 18% becomes 9% CGST + 9% SGST). If they are in different Indian states, it is an inter-state supply — charge the full rate as IGST (18%). TaxDesk automatically switches this for you.',
+      'If your business state (Supplier State) and your client’s state (Place of Supply) are the same within India, it is an intra-state supply — split the GST rate equally into CGST and SGST (for example, 18% becomes 9% CGST + 9% SGST). If they are in different Indian states, it is an inter-state supply — charge the full rate as IGST (18%). ZyroBill automatically switches this for you.',
   },
   {
     question: 'How does GST work for international / foreign clients?',
     answer:
-      'Services provided to clients outside India with payment received in convertible foreign exchange generally qualify as Zero-Rated Export of Services. Under a valid Letter of Undertaking (LUT) filed on the GST portal, you charge 0% GST and mention the LUT ARN number on your invoice. Select "Outside India" in TaxDesk to automatically switch to 0% GST and reveal the LUT field.',
+      'Services provided to clients outside India with payment received in convertible foreign exchange generally qualify as Zero-Rated Export of Services. Under a valid Letter of Undertaking (LUT) filed on the GST portal, you charge 0% GST and mention the LUT ARN number on your invoice. Select "Outside India" in ZyroBill to automatically switch to 0% GST and reveal the LUT field.',
   },
   {
     question: 'How is TDS under Section 194J or 194C calculated on GST invoices?',
@@ -298,11 +298,11 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Is my data safe? Where are my invoices and logo stored?',
     answer:
-      'Yes — TaxDesk runs 100% client-side inside your browser. Your GSTIN, PAN, logo, UPI ID, client information, and invoice drafts are stored only in your browser’s localStorage and are never uploaded to any external server.',
+      'Yes — ZyroBill runs 100% client-side inside your browser. Your GSTIN, PAN, logo, UPI ID, client information, and invoice drafts are stored only in your browser’s localStorage and are never uploaded to any external server.',
   },
   {
     question: 'How do I export a crisp single-page A4 PDF?',
     answer:
-      'Click "Print / Download PDF" in the navbar or invoice toolbar. In your browser print dialog, choose "Save as PDF", paper size "A4", margins "Default" or "Minimum", and uncheck "Headers and footers". TaxDesk’s print stylesheet automatically hides the editor and prints only the A4 invoice.',
+      'Click "Print / Download PDF" in the navbar or invoice toolbar. In your browser print dialog, choose "Save as PDF", paper size "A4", margins "Default" or "Minimum", and uncheck "Headers and footers". ZyroBill’s print stylesheet automatically hides the editor and prints only the A4 invoice.',
   },
 ];
