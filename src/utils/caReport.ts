@@ -33,6 +33,8 @@ export interface CaReportSummary {
   totalTds: number;
   netReceivable: number;
   paidAmount: number;
+  advanceReceived: number;
+  balanceDue: number;
 }
 
 function addMoney(current: number, addition: number): number {
@@ -81,9 +83,13 @@ export function summarizeCaReport(rows: CaReportRow[]): Map<CurrencyCode, CaRepo
       totalTds: 0,
       netReceivable: 0,
       paidAmount: 0,
+      advanceReceived: 0,
+      balanceDue: 0,
     };
     const { data } = row.entry;
     const tds = row.totals.tdsAmount;
+    const advanceReceived = Math.max(0, Number(data.advanceReceived) || 0);
+    const balanceDue = Math.max(0, row.totals.netPayable - advanceReceived);
     summary.subtotal = addMoney(summary.subtotal, row.totals.subtotal);
     summary.cgst = addMoney(summary.cgst, row.totals.totalCgst);
     summary.sgst = addMoney(summary.sgst, row.totals.totalSgst);
@@ -94,6 +100,8 @@ export function summarizeCaReport(rows: CaReportRow[]): Map<CurrencyCode, CaRepo
     else summary.otherTds = addMoney(summary.otherTds, tds);
     summary.netReceivable = addMoney(summary.netReceivable, row.totals.netPayable);
     summary.paidAmount = addMoney(summary.paidAmount, row.amountPaid);
+    summary.advanceReceived = addMoney(summary.advanceReceived, advanceReceived);
+    summary.balanceDue = addMoney(summary.balanceDue, balanceDue);
     summaryByCurrency.set(row.entry.currency, summary);
   }
   return summaryByCurrency;
@@ -129,29 +137,37 @@ export function buildCaReportCsv(rows: CaReportRow[], filters: CaReportFilters):
       'TDS Deducted',
       'Net Receivable',
       'Paid Amount',
+      'Advance Received',
       'Balance Pending',
+      'Balance Due',
     ],
-    ...rows.map(({ entry, status, totals, amountPaid }) => [
-      entry.invoiceNumber,
-      entry.data.meta.invoiceDate,
-      entry.dueDate,
-      status,
-      entry.data.client.company || entry.data.client.name,
-      entry.data.client.gstin,
-      entry.data.sender.gstin,
-      entry.currency,
-      totals.taxMode,
-      totals.subtotal.toFixed(2),
-      totals.totalCgst.toFixed(2),
-      totals.totalSgst.toFixed(2),
-      totals.totalIgst.toFixed(2),
-      entry.data.tds.enabled ? entry.data.tds.section : '—',
-      entry.data.tds.enabled ? entry.data.tds.rate.toFixed(2) : '0.00',
-      totals.tdsAmount.toFixed(2),
-      totals.netPayable.toFixed(2),
-      amountPaid.toFixed(2),
-      Math.max(0, totals.netPayable - amountPaid).toFixed(2),
-    ]),
+    ...rows.map(({ entry, status, totals, amountPaid }) => {
+      const advanceReceived = Math.max(0, Number(entry.data.advanceReceived) || 0);
+      const balanceDue = Math.max(0, totals.netPayable - advanceReceived);
+      return [
+        entry.invoiceNumber,
+        entry.data.meta.invoiceDate,
+        entry.dueDate,
+        status,
+        entry.data.client.company || entry.data.client.name,
+        entry.data.client.gstin,
+        entry.data.sender.gstin,
+        entry.currency,
+        totals.taxMode,
+        totals.subtotal.toFixed(2),
+        totals.totalCgst.toFixed(2),
+        totals.totalSgst.toFixed(2),
+        totals.totalIgst.toFixed(2),
+        entry.data.tds.enabled ? entry.data.tds.section : '—',
+        entry.data.tds.enabled ? entry.data.tds.rate.toFixed(2) : '0.00',
+        totals.tdsAmount.toFixed(2),
+        totals.netPayable.toFixed(2),
+        amountPaid.toFixed(2),
+        advanceReceived.toFixed(2),
+        Math.max(0, totals.netPayable - amountPaid).toFixed(2),
+        balanceDue.toFixed(2),
+      ];
+    }),
     [],
     ['Summary'],
     ['Metric', 'Currency', 'Amount'],
@@ -170,6 +186,8 @@ export function buildCaReportCsv(rows: CaReportRow[], filters: CaReportFilters):
       ['Total TDS Deducted', summary.totalTds],
       ['Net Receivable', summary.netReceivable],
       ['Paid Amount', summary.paidAmount],
+      ['Advance Received', summary.advanceReceived],
+      ['Balance Due', summary.balanceDue],
     ];
     for (const [metric, amount] of metrics) {
       csvRows.push([metric, currency, amount.toFixed(2)]);

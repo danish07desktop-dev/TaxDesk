@@ -48,7 +48,6 @@ export function InvoiceForm({
   onStateOrCountryChange,
 }: InvoiceFormProps) {
   const [openSacRowId, setOpenSacRowId] = useState<string | null>(null);
-  // Collapsible accordions — keep Sender slightly tucked? Better: open Client/Items/Tax by default or all open except Meta? Let's keep Sender, Client, Line Items, Tax & TDS open initially for effortless discovery, with crisp accordion chevrons!
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const toggleSection = (key: string) => {
@@ -1014,6 +1013,28 @@ export function InvoiceForm({
                 placeholder="Bank Name · A/C · IFSC"
                 className="td-input resize-none td-input-mono"
               />
+            </div>
+            <div>
+              <label htmlFor="advance-received" className="td-label">Advance Received (₹)</label>
+              <input
+                id="advance-received"
+                type="number"
+                min="0"
+                step="0.01"
+                value={invoice.advanceReceived}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  onChange((prev) => ({
+                    ...prev,
+                    advanceReceived: Number.isFinite(val) ? val : 0,
+                    updatedAt: new Date().toISOString(),
+                  }));
+                }}
+                className="td-input td-input-mono"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Amount received in advance toward this invoice. Balance Due is computed after deducting the advance.
+              </p>
             </div>
             <div>
               <label htmlFor="payment-terms" className="td-label">Payment Terms</label>

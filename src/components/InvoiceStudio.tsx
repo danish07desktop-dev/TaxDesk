@@ -660,7 +660,7 @@ export function InvoiceStudio({
               aria-describedby="invoice-amount-paid-hint"
             />
             <p id="invoice-amount-paid-hint" className="mt-1 text-xs text-slate-500">
-              Due: {formatCurrency(Math.max(0, totals.netPayable - invoice.amountPaid), invoice.meta.currency)}
+              Due: {formatCurrency(Math.max(0, totals.netPayable - Math.max(invoice.amountPaid, invoice.advanceReceived)), invoice.meta.currency)}
             </p>
           </div>
           <button
@@ -1095,7 +1095,7 @@ export function InvoiceStudio({
                                 )}
                               </div>
                               <div className="mt-1 text-sm text-slate-600">
-                                Due {entry.dueDate || 'date not set'} · Billed {formatCurrency(entry.netPayable, entry.currency)} · Collected {formatCurrency(entry.amountPaid, entry.currency)} · Pending {formatCurrency(Math.max(0, entry.netPayable - entry.amountPaid), entry.currency)}
+                                Due {entry.dueDate || 'date not set'} · Billed <span className="tabular-nums">{formatCurrency(entry.netPayable, entry.currency)}</span> · Collected <span className="tabular-nums">{formatCurrency(entry.amountPaid, entry.currency)}</span> · Pending <span className="tabular-nums">{formatCurrency(Math.max(0, entry.netPayable - Math.max(entry.amountPaid, entry.advanceReceived)), entry.currency)}</span>
                                 {entry.data.recurring.enabled && ` · ${entry.data.recurring.frequency} · Next run ${entry.data.recurring.nextRunDate || 'not set'}`}
                               </div>
                               {entry.reminderCount > 0 && (

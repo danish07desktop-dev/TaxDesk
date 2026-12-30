@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Calculator, Crown, Download, FileText, LoaderCircle, LogOut, Menu, UserRound, X } from 'lucide-react';
+import { BookOpen, Calculator, Crown, Download, FileText, LoaderCircle, LogOut, Menu, Plus, UserRound, X } from 'lucide-react';
 import type { AuthMode } from './AuthModal';
 import type { UserPlan } from '../types/auth';
 import type { AppRoute } from '../types/invoice';
@@ -22,6 +22,7 @@ const NAV_ITEMS: Array<{ route: AppRoute; label: string; icon: typeof FileText }
   { route: '/invoices', label: 'Invoice Studio', icon: FileText },
   { route: '/rate-calculator', label: 'Rate Lab', icon: Calculator },
   { route: '/guides', label: 'Guides', icon: BookOpen },
+  { route: '/leads', label: 'Leads CRM', icon: Plus },
   { route: '/pricing', label: 'Pricing', icon: Crown },
 ];
 

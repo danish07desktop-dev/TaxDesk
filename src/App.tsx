@@ -6,6 +6,7 @@ import { GuidesPage } from './components/GuidesPage';
 import { HomePage } from './components/HomePage';
 import { InvoiceStudio } from './components/InvoiceStudio';
 import { LegalPage } from './components/LegalPage';
+import { LeadsPage } from './components/LeadsPage';
 import { Navbar } from './components/Navbar';
 import { PricingPage } from './components/PricingPage';
 import { ProFeatureModal } from './components/ProFeatureModal';
@@ -24,6 +25,7 @@ import {
 } from './lib/database';
 import { fetchUserProfile, getSupabaseClient, getSupabaseConfigurationError } from './lib/supabase';
 import type { UserProfile } from './types/auth';
+import type { Lead } from './types/leads';
 import type {
   AppRoute,
   InvoiceData,
@@ -37,6 +39,7 @@ import { createNextRecurringInvoice } from './utils/recurringInvoices';
 import { usePlan } from './hooks/usePlan';
 import { clearLegacyWorkspace, readLegacyWorkspace, type LegacyWorkspaceData } from './utils/storage';
 import { calculateInvoiceTotals, determineTaxMode } from './utils/taxCalculations';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const VALID_ROUTES: AppRoute[] = [
   '/',
@@ -44,6 +47,7 @@ const VALID_ROUTES: AppRoute[] = [
   '/rate-calculator',
   '/guides',
   '/pricing',
+  '/leads',
   '/privacy-policy',
   '/terms-of-service',
   '/reset-password',
@@ -108,7 +112,12 @@ function createDraftSummary(invoice: InvoiceData, id: string): SavedDraftSummary
 }
 
 function isFreePlanLimitError(error: unknown): boolean {
-  return error instanceof Error && error.message.includes('Free plan limit reached');
+  if (!(error instanceof Error)) return false;
+  const err = error as Error & { code?: string; details?: string };
+  if (err.code === 'P0001') return true;
+  if (err.message.includes('Free plan limit reached')) return true;
+  if (typeof err.details === 'string' && err.details.includes('Free plan limit reached')) return true;
+  return false;
 }
 
 function readInitialRoute(): AppRoute {
@@ -412,6 +421,12 @@ export function App() {
         setAuthError(error.message);
         setAuthMode('login');
         return;
+      }
+
+      try {
+        clearLegacyWorkspace();
+      } catch {
+        // Ignore localStorage cleanup failures on sign-out
       }
 
       setAuthUser(null);
@@ -815,7 +830,6 @@ export function App() {
       amountPaid: draft.amountPaid,
       dueDate: draft.dueDate,
       ...(draft.paidAt ? { paidAt: draft.paidAt } : {}),
-      template: draft.data.template || 'classic',
     }));
     navigate('/invoices');
     notify(`Loaded draft ${draft.invoiceNumber}`, 'info');
@@ -1248,6 +1262,23 @@ export function App() {
     notify('Loaded sample GST + TDS invoice', 'info');
   };
 
+  const handleConvertLead = useCallback(
+    (lead: Pick<Lead, 'client_name' | 'company_name' | 'email' | 'phone'>) => {
+      updateInvoice((prev) => ({
+        ...prev,
+        client: {
+          ...prev.client,
+          name: lead.client_name || prev.client.name,
+          company: lead.company_name || prev.client.company,
+          email: lead.email || prev.client.email,
+          phone: lead.phone || prev.client.phone,
+        },
+      }));
+      notify('Lead client details prefilled into invoice.', 'info');
+    },
+    [updateInvoice, notify]
+  );
+
   const handleApplyRateToInvoice = (hourlyRate: number, retainerRate: number) => {
     updateInvoice((prev) => ({
       ...prev,
@@ -1465,39 +1496,39 @@ export function App() {
           <HomePage onNavigate={navigate} onLaunchWithTaxMode={handleLaunchWithTaxMode} />
         )}
         {route === '/invoices' && (workspaceReady ? (
-          <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
-            {!authUserId && renderGuestNotice()}
-            {renderPlanLimitNotice()}
-            {authUserId && !hasSavedInvoice && !invoiceDirty && (
-              <p className="mb-5 rounded-xl border border-slate-900/[0.08] bg-white px-4 py-3 text-sm text-slate-600">
-                No saved current invoice yet. Your edits will be saved automatically; use <strong>Load Sample</strong> if you want example data.
-              </p>
-            )}
-            {renderInvoiceSaveStatus()}
-            <InvoiceStudio
-              invoice={invoice}
-              totals={totals}
-              drafts={drafts}
-              onChange={updateInvoice}
-              onPrint={handlePrint}
-              onSaveDraft={() => void handleSaveDraft()}
-              onLoadDraft={handleLoadDraft}
-              onGenerateNextInvoice={(draft) => void handleGenerateNextInvoice(draft)}
-              onDeleteDraft={(id) => void handleDeleteDraft(id)}
-              onUpdateDraftPayment={(id, status, amountPaid) => void handleUpdateDraftPayment(id, status, amountPaid)}
-              onCopyWhatsApp={handleCopyWhatsApp}
-              onRecordReminder={(entry) => void handleRecordReminder(entry)}
-
-
-              onClearForm={handleClearForm}
-              onLoadSample={handleLoadSample}
-              onNotify={notify}
-              onStateOrCountryChange={handleStateOrCountryChange}
-              isAuthenticated={Boolean(authUserId)}
-              hasSavedInvoice={hasSavedInvoice}
-              draftSaving={draftSaving}
-            />
-          </div>
+          <ErrorBoundary>
+            <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
+              {!authUserId && renderGuestNotice()}
+              {renderPlanLimitNotice()}
+              {authUserId && !hasSavedInvoice && !invoiceDirty && (
+                <p className="mb-5 rounded-xl border border-slate-900/[0.08] bg-white px-4 py-3 text-sm text-slate-600">
+                  No saved current invoice yet. Your edits will be saved automatically; use <strong>Load Sample</strong> if you want example data.
+                </p>
+              )}
+              {renderInvoiceSaveStatus()}
+              <InvoiceStudio
+                invoice={invoice}
+                totals={totals}
+                drafts={drafts}
+                onChange={updateInvoice}
+                onPrint={handlePrint}
+                onSaveDraft={() => void handleSaveDraft()}
+                onLoadDraft={handleLoadDraft}
+                onGenerateNextInvoice={(draft) => void handleGenerateNextInvoice(draft)}
+                onDeleteDraft={(id) => void handleDeleteDraft(id)}
+                onUpdateDraftPayment={(id, status, amountPaid) => void handleUpdateDraftPayment(id, status, amountPaid)}
+                onCopyWhatsApp={handleCopyWhatsApp}
+                onRecordReminder={(entry) => void handleRecordReminder(entry)}
+                onClearForm={handleClearForm}
+                onLoadSample={handleLoadSample}
+                onNotify={notify}
+                onStateOrCountryChange={handleStateOrCountryChange}
+                isAuthenticated={Boolean(authUserId)}
+                hasSavedInvoice={hasSavedInvoice}
+                draftSaving={draftSaving}
+              />
+            </div>
+          </ErrorBoundary>
         ) : (
           <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
         ))}
@@ -1523,6 +1554,11 @@ export function App() {
         {route === '/pricing' && <PricingPage onNavigate={navigate} onOpenAuth={openAuthModal} />}
         {route === '/privacy-policy' && <LegalPage document="privacy" onNavigate={navigate} />}
         {route === '/terms-of-service' && <LegalPage document="terms" onNavigate={navigate} />}
+        {route === '/leads' && (workspaceReady ? (
+          <LeadsPage onNavigate={navigate} onNotify={notify} onConvertLead={handleConvertLead} userId={authUserId} />
+        ) : (
+          <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
+        ))}
       </main>
 
       <Footer onNavigate={navigate} />

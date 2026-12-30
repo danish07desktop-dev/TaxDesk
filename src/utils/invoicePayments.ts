@@ -37,6 +37,8 @@ export function normalizeInvoicePaymentFields(invoice: InvoiceData): InvoiceData
     : status === 'paid'
       ? calculateInvoiceTotals(invoice).netPayable
       : 0;
+  const hasAdvanceReceived = typeof invoice.advanceReceived === 'number' && Number.isFinite(invoice.advanceReceived);
+  const advanceReceived = hasAdvanceReceived ? Math.max(0, invoice.advanceReceived) : 0;
   const paidAt = typeof invoice.paidAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(invoice.paidAt)
     ? invoice.paidAt
     : undefined;
@@ -61,6 +63,7 @@ export function normalizeInvoicePaymentFields(invoice: InvoiceData): InvoiceData
     meta: { ...invoice.meta, dueDate },
     status,
     amountPaid,
+    advanceReceived,
     dueDate,
     recurring: normalizeRecurringConfig(invoice.recurring),
     showTaxDeskBranding: typeof invoice.showTaxDeskBranding === 'boolean'

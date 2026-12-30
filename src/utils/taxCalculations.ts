@@ -106,6 +106,7 @@ export function calculateInvoiceTotals(invoice: InvoiceData): InvoiceTotals {
   // Per CBDT Circular No. 23/2017, TDS is computed on taxable value excluding GST
   const tdsAmount = invoice.tds.enabled ? round2((subtotal * tdsRate) / 100) : 0;
   const netPayable = round2(Math.max(0, invoiceTotal - tdsAmount));
+  const balanceDue = round2(Math.max(0, netPayable - Math.max(0, safeNumber(invoice.advanceReceived, 0))));
 
   const slabBreakdown = Array.from(slabMap.values()).sort((a, b) => a.rate - b.rate);
 
@@ -121,6 +122,7 @@ export function calculateInvoiceTotals(invoice: InvoiceData): InvoiceTotals {
     tdsRate,
     tdsAmount,
     netPayable,
+    balanceDue,
     slabBreakdown,
   };
 }

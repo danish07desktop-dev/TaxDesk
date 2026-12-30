@@ -29,7 +29,12 @@ export function formatIndianNumber(amount: number, decimals = 2): string {
 
 export function formatCurrency(amount: number, currency: CurrencyCode, decimals = 2): string {
   const cfg = CURRENCIES[currency] || CURRENCIES.INR;
-  const formatted = formatIndianNumber(Math.abs(amount), decimals);
+  const locale = currency === 'INR' ? 'en-IN' : 'en-US';
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const formatted = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(Math.abs(safe));
   return amount < 0 ? `-${cfg.symbol}${formatted}` : `${cfg.symbol}${formatted}`;
 }
 
@@ -130,13 +135,28 @@ export function amountToIndianWords(amount: number, currency: CurrencyCode = 'IN
     return `Zero ${cfg.majorUnit} Only`;
   }
 
-  const wholeText = integerToIndianWords(whole);
+  const wholeText = currency === 'INR' ? integerToIndianWords(whole) : integerToEnglishWords(whole);
   if (fraction > 0) {
-    const fracText = twoDigitsToWords(fraction);
+    const fracText = currency === 'INR' ? twoDigitsToWords(fraction) : twoDigitsToWords(fraction);
     return `${wholeText} ${cfg.majorUnit} and ${fracText} ${cfg.minorUnit} Only`;
   }
 
   return `${wholeText} ${cfg.majorUnit} Only`;
+}
+
+function integerToEnglishWords(num: number): string {
+  if (num === 0) return 'Zero';
+  let n = Math.floor(Math.abs(num));
+  const parts: string[] = [];
+  const thousand = Math.floor(n / 1000);
+  if (thousand > 0) {
+    parts.push(`${twoDigitsToWords(thousand)} Thousand`);
+    n %= 1000;
+  }
+  if (n > 0) {
+    parts.push(threeDigitsToWords(n));
+  }
+  return parts.join(' ').trim();
 }
 
 export function incrementInvoiceNumber(current: string): string {

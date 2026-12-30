@@ -112,6 +112,7 @@ function draftRow(userId: string, draft: DraftPayload, legacyId: string | null) 
     client_label: draft.clientLabel,
     status: draft.status || 'draft',
     amount_paid: draft.amountPaid,
+    advance_received: draft.data.advanceReceived,
     due_date: draft.dueDate || null,
     paid_at: draft.paidAt || null,
     last_reminded_at: draft.lastRemindedAt || null,
@@ -135,6 +136,7 @@ function invoiceTrackingColumns(invoice: InvoiceData) {
     recurring_auto_increment_number: invoice.recurring.autoIncrementNumber,
     last_reminded_at: invoice.lastRemindedAt || null,
     reminder_count: invoice.reminderCount,
+    advance_received: invoice.advanceReceived,
   };
 }
 
@@ -147,45 +149,6 @@ export async function readCurrentInvoice(userId: string): Promise<InvoiceData | 
 
   if (error) throw new Error(`Could not load your invoice: ${error.message}`);
   return data ? parseInvoiceData(data.data) : null;
-}
-
-export async function createCurrentInvoice(userId: string, invoice: InvoiceData): Promise<InvoiceData> {
-  const { data, error } = await requireSupabase()
-    .from('invoices')
-    .insert({
-      user_id: userId,
-      data: invoice,
-      status: invoice.status,
-      amount_paid: invoice.amountPaid,
-      due_date: invoice.dueDate || null,
-      paid_at: invoice.paidAt || null,
-      ...invoiceTrackingColumns(invoice),
-    })
-    .select('data')
-    .single();
-
-  if (error) throw new Error(`Could not create your invoice: ${error.message}`);
-  return parseInvoiceData(data.data);
-}
-
-export async function updateCurrentInvoice(userId: string, invoice: InvoiceData): Promise<InvoiceData> {
-  const { data, error } = await requireSupabase()
-    .from('invoices')
-    .update({
-      data: invoice,
-      status: invoice.status,
-      amount_paid: invoice.amountPaid,
-      due_date: invoice.dueDate || null,
-      paid_at: invoice.paidAt || null,
-      ...invoiceTrackingColumns(invoice),
-    })
-    .eq('user_id', userId)
-    .select('data')
-    .maybeSingle();
-
-  if (error) throw new Error(`Could not update your invoice: ${error.message}`);
-  if (!data) throw new Error('Your saved invoice no longer exists.');
-  return parseInvoiceData(data.data);
 }
 
 export async function saveCurrentInvoice(userId: string, invoice: InvoiceData): Promise<InvoiceData> {
@@ -207,15 +170,10 @@ export async function saveCurrentInvoice(userId: string, invoice: InvoiceData): 
   return parseInvoiceData(data.data);
 }
 
-export async function deleteCurrentInvoice(userId: string): Promise<void> {
-  const { error } = await requireSupabase().from('invoices').delete().eq('user_id', userId);
-  if (error) throw new Error(`Could not delete your invoice: ${error.message}`);
-}
-
 export async function listInvoiceDrafts(userId: string): Promise<SavedDraftSummary[]> {
   const { data, error } = await requireSupabase()
     .from('invoice_drafts')
-    .select('id,invoice_number,client_label,status,amount_paid,due_date,paid_at,last_reminded_at,reminder_count,net_payable,currency,data,updated_at')
+    .select('id,invoice_number,client_label,status,amount_paid,advance_received,due_date,paid_at,last_reminded_at,reminder_count,net_payable,currency,data,updated_at')
     .eq('user_id', userId)
     .order('updated_at', { ascending: false })
     .limit(15);
@@ -347,13 +305,4 @@ export async function saveRateCalculation(
   if (error) throw new Error(`Could not save your rate calculation: ${error.message}`);
   if (!isRateCalculatorInputs(data.inputs)) throw new Error('The saved rate calculation has an invalid format.');
   return data.inputs;
-}
-
-export async function deleteRateCalculation(userId: string): Promise<void> {
-  const { error } = await requireSupabase()
-    .from('rate_calculations')
-    .delete()
-    .eq('user_id', userId);
-
-  if (error) throw new Error(`Could not delete your rate calculation: ${error.message}`);
 }

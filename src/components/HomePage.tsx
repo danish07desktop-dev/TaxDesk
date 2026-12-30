@@ -4,13 +4,16 @@ import {
   ArrowUpRight,
   Calculator,
   Check,
+  ClipboardList,
+  CreditCard,
   FileCheck2,
   Globe2,
-  Layers,
   Lock,
+  Mail,
   QrCode,
   ShieldCheck,
   Sparkles,
+  Users,
 } from 'lucide-react';
 import type { AppRoute, TaxMode } from '../types/invoice';
 import { formatCurrency } from '../utils/formatters';
@@ -94,12 +97,12 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
               </div>
 
               <h1 className="font-editorial text-[2.65rem] leading-[1.06] sm:text-5xl lg:text-[3.75rem] font-medium tracking-tight text-[#FFFFFF]">
-                Smart GST &amp; TDS invoicing, crafted like a{' '}
-                <em className="italic text-[#D6ECE1] font-normal">private ledger.</em>
+                Invoicing made simple. No GST or TDS expertise needed.
               </h1>
 
               <p className="max-w-xl text-base sm:text-[1.05rem] leading-relaxed text-[#D6ECE1]">
-                Auto-calculate CGST/SGST vs IGST, deduct Section 194J &amp; 194C TDS on the taxable subtotal, convert totals to Indian Lakh/Crore words, and embed scannable UPI QR codes. Save your workspace to your account when signed in.
+                Create professional invoices, let TaxDesk calculate CGST/SGST vs IGST and TDS automatically, track payments with
+                advance and balance due, and share a clean PDF with your client — or export a CA-ready CSV at year-end.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -109,7 +112,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                   onClick={() => onNavigate('/invoices')}
                   className="btn-press inline-flex items-center gap-2 rounded-full bg-[#FFFFFF] px-6 py-3 text-sm font-semibold text-[#0F4C3A] shadow-lg shadow-black/10 hover:bg-white cursor-pointer"
                 >
-                  Open Invoice Studio
+                  Create Free Invoice
                   <ArrowRight className="h-4 w-4" />
                 </button>
                 <button
@@ -256,73 +259,125 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
         </div>
       </section>
 
-      {/* Why TaxDesk — 3-Card Bento Grid */}
+      {/* What TaxDesk Does for You — 4 Feature Cards */}
       <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
           <div className="max-w-2xl">
             <div className="font-ledger text-[11px] font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
-              Why TaxDesk
+              What TaxDesk Does for You
             </div>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#13221C]">
-              Financial precision without enterprise bloat.
+              Simple invoicing, no jargon required.
             </h2>
           </div>
           <p className="text-sm text-slate-600 max-w-sm">
-            Designed around how Indian CAs, corporate accounts payable teams, and solo freelancers actually work.
+            Everything you need to bill clients and get paid — explained in plain language.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <article className="surface-card card-pop rounded-2xl p-7 flex flex-col justify-between gap-6">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#CFE5DA] text-[#0B3B2E] border border-[#0F4C3A]/15">
+              <ClipboardList className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
+                Smart Invoices
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                Fill in your client and work details. TaxDesk handles GST, TDS, and line-item math automatically — no prior tax knowledge needed.
+              </p>
+            </div>
+          </article>
+
+          <article className="surface-card card-pop rounded-2xl p-7 flex flex-col justify-between gap-6">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0F4C3A]/[0.09] text-[#0F4C3A] border border-[#0F4C3A]/20">
+              <CreditCard className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
+                Partial Payments
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                Every invoice clearly shows Due Date, Advance Received, and Balance Due — so you always know exactly what’s still owed.
+              </p>
+            </div>
+          </article>
+
+          <article className="surface-card card-pop rounded-2xl p-7 flex flex-col justify-between gap-6">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#CFE5DA] text-[#0B3B2E] border border-[#0F4C3A]/15">
+              <Mail className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
+                One-Click CA Export
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                Export a clean year-end CSV report with all your invoice totals and tax figures — no messy spreadsheets or manual sorting.
+              </p>
+            </div>
+          </article>
+
+          <article className="surface-card card-pop rounded-2xl p-7 flex flex-col justify-between gap-6">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0F4C3A]/[0.09] text-[#0F4C3A] border border-[#0F4C3A]/20">
+              <Users className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
+                Simple Leads CRM
+              </h3>
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
+                Track client inquiries, update stages, and convert any lead into a prefilled invoice draft with one click.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      {/* How it Works — 3-Step Strip */}
+      <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
+          <div className="max-w-2xl">
+            <div className="font-ledger text-[11px] font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
+              How It Works
+            </div>
+            <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#13221C]">
+              Three steps to getting paid.
+            </h2>
+          </div>
+          <p className="text-sm text-slate-600 max-w-sm">
+            From first client message to invoice in your client’s inbox.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <article className="surface-card card-pop rounded-2xl p-7 flex flex-col justify-between gap-6">
-            <div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#CFE5DA] text-[#0B3B2E] border border-[#0F4C3A]/15">
-                <Layers className="h-5 w-5" />
-              </div>
-              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
-                Zero-guesswork GST &amp; TDS engine
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                Switches cleanly between CGST+SGST, IGST, and Export LUT 0% the instant you change state or country—and always calculates 194J/194C TDS strictly on the taxable subtotal.
-              </p>
+          <div className="surface-card rounded-2xl p-7 text-center">
+            <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-[#0F4C3A] text-white mx-auto mb-4">
+              <span className="font-ledger font-bold">1</span>
             </div>
-            <div className="font-ledger text-[11px] text-[#0B3B2E] font-semibold border-t border-slate-100 pt-3">
-              CBDT Circular No. 23/2017 compliant
+            <h3 className="font-semibold text-lg text-[#13221C] mb-2">Add client &amp; work</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Enter your client’s name, email, and what you did. Choose your currency and tax rate — TaxDesk handles the rest.
+            </p>
+          </div>
+          <div className="surface-card rounded-2xl p-7 text-center">
+            <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-[#0F4C3A] text-white mx-auto mb-4">
+              <span className="font-ledger font-bold">2</span>
             </div>
-          </article>
-
-          <article className="surface-card card-pop rounded-2xl p-7 flex flex-col justify-between gap-6">
-            <div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0F4C3A]/[0.09] text-[#0F4C3A] border border-[#0F4C3A]/20">
-                <FileCheck2 className="h-5 w-5" />
-              </div>
-              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
-                Three CA-approved A4 templates
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                Switch effortlessly between <strong>Classic Ledger</strong>, <strong>Minimal Studio</strong>, and <strong>CA Tax Sheet</strong>—with Indian Lakh/Crore words and tabular ledger figures.
-              </p>
+            <h3 className="font-semibold text-lg text-[#13221C] mb-2">Track payments &amp; taxes</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Record advance received, mark payments as partial or paid, and watch your balance due update automatically. Taxes are calculated for you.
+            </p>
+          </div>
+          <div className="surface-card rounded-2xl p-7 text-center">
+            <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-[#0F4C3A] text-white mx-auto mb-4">
+              <span className="font-ledger font-bold">3</span>
             </div>
-            <div className="font-ledger text-[11px] text-[#0F4C3A] font-semibold border-t border-slate-100 pt-3">
-              ₹1,24,200.00 · Print-isolated PDF
-            </div>
-          </article>
-
-          <article className="surface-card card-pop rounded-2xl p-7 flex flex-col justify-between gap-6">
-            <div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#CFE5DA] text-[#0B3B2E] border border-[#0F4C3A]/15">
-                <QrCode className="h-5 w-5" />
-              </div>
-              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
-                Faster payouts with dynamic UPI QR
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                Every INR invoice embeds a scannable QR code locked to the exact net payable amount after TDS, paired with a polite one-click WhatsApp payment note.
-              </p>
-            </div>
-            <div className="font-ledger text-[11px] text-slate-600 font-semibold border-t border-slate-100 pt-3">
-              upi://pay?am=exact_net_payable
-            </div>
-          </article>
+            <h3 className="font-semibold text-lg text-[#13221C] mb-2">Share PDF or export for CA</h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Download a clean A4 PDF to share with your client, or export a CA-ready CSV at year-end. That’s it.
+            </p>
+          </div>
         </div>
       </section>
 

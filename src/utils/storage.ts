@@ -97,8 +97,17 @@ function parseDraft(value: unknown): SavedDraftSummary {
 }
 
 export function readLegacyWorkspace(): LegacyWorkspaceData {
+  let storage: Storage;
   try {
-    const storage = window.localStorage;
+    storage = window.localStorage;
+    storage.getItem(STORAGE_KEYS.CURRENT_INVOICE);
+  } catch (error) {
+    throw new Error(
+      `Browser storage is unavailable: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+
+  try {
     const currentRaw = storage.getItem(STORAGE_KEYS.CURRENT_INVOICE);
     const senderRaw = storage.getItem(STORAGE_KEYS.SENDER_PROFILE);
     const draftsRaw = storage.getItem(STORAGE_KEYS.DRAFTS);
@@ -122,7 +131,12 @@ export function readLegacyWorkspace(): LegacyWorkspaceData {
     };
   } catch (error) {
     if (error instanceof Error && error.message.includes('invalid format')) throw error;
-    throw new Error('Could not read browser-saved workspace data. Check browser storage permissions and retry.');
+    if (error instanceof SyntaxError) {
+      throw new Error(`Could not parse browser-saved workspace data (invalid JSON): ${error.message}`);
+    }
+    throw new Error(
+      `Could not read browser-saved workspace data: ${error instanceof Error ? error.message : String(error)}`
+    );
   }
 }
 

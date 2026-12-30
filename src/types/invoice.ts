@@ -18,6 +18,7 @@ export type AppRoute =
   | '/rate-calculator'
   | '/guides'
   | '/pricing'
+  | '/leads'
   | '/privacy-policy'
   | '/terms-of-service'
   | '/reset-password';
@@ -84,6 +85,7 @@ export interface InvoiceData {
   id: string;
   status: InvoiceStatus;
   amountPaid: number;
+  advanceReceived: number;
   dueDate: string;
   paidAt?: string;
   lastRemindedAt?: string;
@@ -153,6 +155,7 @@ export interface InvoiceTotals {
   tdsRate: number;
   tdsAmount: number;
   netPayable: number;
+  balanceDue: number;
   slabBreakdown: TaxSlabBreakdown[];
 }
 

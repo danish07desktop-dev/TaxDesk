@@ -15,6 +15,7 @@ create table if not exists public.invoices (
   data jsonb not null check (jsonb_typeof(data) = 'object'),
   status text not null default 'draft',
   amount_paid numeric not null default 0,
+  advance_received numeric not null default 0,
   due_date date,
   paid_at date,
   recurring_enabled boolean not null default false,
@@ -27,6 +28,7 @@ create table if not exists public.invoices (
   updated_at timestamptz not null default now(),
   constraint invoices_status_check check (status in ('draft', 'sent', 'paid', 'overdue', 'partial')),
   constraint invoices_amount_paid_check check (amount_paid >= 0),
+  constraint invoices_advance_received_check check (advance_received >= 0),
   constraint invoices_recurring_frequency_check check (recurring_frequency in ('monthly', 'quarterly')),
   constraint invoices_reminder_count_check check (reminder_count >= 0)
 );
@@ -38,6 +40,7 @@ create table if not exists public.invoice_drafts (
   client_label text not null default '',
   status text not null default 'draft',
   amount_paid numeric not null default 0,
+  advance_received numeric not null default 0,
   due_date date,
   paid_at date,
   recurring_enabled boolean not null default false,
@@ -56,6 +59,7 @@ create table if not exists public.invoice_drafts (
   unique (user_id, legacy_id),
   constraint invoice_drafts_status_check check (status in ('draft', 'sent', 'paid', 'overdue', 'partial')),
   constraint invoice_drafts_amount_paid_check check (amount_paid >= 0),
+  constraint invoice_drafts_advance_received_check check (advance_received >= 0),
   constraint invoice_drafts_recurring_frequency_check check (recurring_frequency in ('monthly', 'quarterly')),
   constraint invoice_drafts_reminder_count_check check (reminder_count >= 0)
 );
@@ -63,6 +67,7 @@ create table if not exists public.invoice_drafts (
 alter table public.invoices
   add column if not exists status text not null default 'draft',
   add column if not exists amount_paid numeric not null default 0,
+  add column if not exists advance_received numeric not null default 0,
   add column if not exists due_date date,
   add column if not exists paid_at date,
   add column if not exists recurring_enabled boolean not null default false,
@@ -75,15 +80,18 @@ alter table public.invoices
 alter table public.invoices
   drop constraint if exists invoices_status_check,
   drop constraint if exists invoices_amount_paid_check,
+  drop constraint if exists invoices_advance_received_check,
   drop constraint if exists invoices_recurring_frequency_check,
   drop constraint if exists invoices_reminder_count_check,
   add constraint invoices_status_check check (status in ('draft', 'sent', 'paid', 'overdue', 'partial')),
   add constraint invoices_amount_paid_check check (amount_paid >= 0),
+  add constraint invoices_advance_received_check check (advance_received >= 0),
   add constraint invoices_recurring_frequency_check check (recurring_frequency in ('monthly', 'quarterly')),
   add constraint invoices_reminder_count_check check (reminder_count >= 0);
 
 alter table public.invoice_drafts
   add column if not exists amount_paid numeric not null default 0,
+  add column if not exists advance_received numeric not null default 0,
   add column if not exists due_date date,
   add column if not exists paid_at date,
   add column if not exists recurring_enabled boolean not null default false,
@@ -96,10 +104,12 @@ alter table public.invoice_drafts
 alter table public.invoice_drafts
   drop constraint if exists invoice_drafts_status_check,
   drop constraint if exists invoice_drafts_amount_paid_check,
+  drop constraint if exists invoice_drafts_advance_received_check,
   drop constraint if exists invoice_drafts_recurring_frequency_check,
   drop constraint if exists invoice_drafts_reminder_count_check,
   add constraint invoice_drafts_status_check check (status in ('draft', 'sent', 'paid', 'overdue', 'partial')),
   add constraint invoice_drafts_amount_paid_check check (amount_paid >= 0),
+  add constraint invoice_drafts_advance_received_check check (advance_received >= 0),
   add constraint invoice_drafts_recurring_frequency_check check (recurring_frequency in ('monthly', 'quarterly')),
   add constraint invoice_drafts_reminder_count_check check (reminder_count >= 0);
 
@@ -112,6 +122,11 @@ set status = case
       when coalesce(data->>'amountPaid', '') ~ '^[0-9]+([.][0-9]+)?$'
         then (data->>'amountPaid')::numeric
       else amount_paid
+    end,
+    advance_received = case
+      when coalesce(data->>'advanceReceived', '') ~ '^[0-9]+([.][0-9]+)?$'
+        then (data->>'advanceReceived')::numeric
+      else advance_received
     end,
     due_date = coalesce(
       case when coalesce(data->>'dueDate', '') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (data->>'dueDate')::date end,
@@ -149,6 +164,7 @@ update public.invoices
 set data = data || jsonb_build_object(
   'status', status,
   'amountPaid', amount_paid,
+  'advanceReceived', advance_received,
   'dueDate', coalesce(due_date::text, ''),
   'paidAt', paid_at::text,
   'recurring', jsonb_build_object(
@@ -171,6 +187,11 @@ set status = case
         then (data->>'amountPaid')::numeric
       else amount_paid
     end,
+    advance_received = case
+      when coalesce(data->>'advanceReceived', '') ~ '^[0-9]+([.][0-9]+)?$'
+        then (data->>'advanceReceived')::numeric
+      else advance_received
+    end,
     due_date = coalesce(
       case when coalesce(data->>'dueDate', '') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (data->>'dueDate')::date end,
       case when coalesce(data->'meta'->>'dueDate', '') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then (data->'meta'->>'dueDate')::date end,
@@ -207,6 +228,7 @@ update public.invoice_drafts
 set data = data || jsonb_build_object(
   'status', status,
   'amountPaid', amount_paid,
+  'advanceReceived', advance_received,
   'dueDate', coalesce(due_date::text, ''),
   'paidAt', paid_at::text,
   'recurring', jsonb_build_object(
@@ -222,6 +244,30 @@ set data = data || jsonb_build_object(
 create index if not exists invoice_drafts_user_updated_idx
   on public.invoice_drafts (user_id, updated_at desc);
 
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  email text not null,
+  plan text not null default 'free' check (plan in ('free', 'pro', 'business')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "profiles_select_own" on public.profiles;
+create policy "profiles_select_own"
+  on public.profiles for select to authenticated
+  using (auth.uid() = id);
+
+grant select on public.profiles to authenticated;
+
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own"
+  on public.profiles for insert to authenticated
+  with check (auth.uid() = id);
+
+grant insert on public.profiles to authenticated;
+
 create table if not exists public.rate_calculations (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null unique references auth.users (id) on delete cascade,
@@ -229,6 +275,51 @@ create table if not exists public.rate_calculations (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create table if not exists public.leads (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  client_name text not null default '',
+  company_name text not null default '',
+  email text not null default '',
+  phone text not null default '',
+  stage text not null default 'New' check (stage in ('New', 'Contacted', 'Proposal Sent', 'Won', 'Lost')),
+  estimated_value numeric not null default 0,
+  follow_up_date date,
+  notes text not null default '',
+  converted_invoice_id uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint leads_estimated_value_check check (estimated_value >= 0)
+);
+
+create index if not exists leads_user_id_idx on public.leads (user_id);
+create index if not exists leads_user_stage_idx on public.leads (user_id, stage);
+
+alter table public.leads enable row level security;
+
+drop policy if exists "leads_select_own" on public.leads;
+create policy "leads_select_own"
+  on public.leads for select to authenticated
+  using (auth.uid() = user_id);
+
+drop policy if exists "leads_insert_own" on public.leads;
+create policy "leads_insert_own"
+  on public.leads for insert to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists "leads_update_own" on public.leads;
+create policy "leads_update_own"
+  on public.leads for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "leads_delete_own" on public.leads;
+create policy "leads_delete_own"
+  on public.leads for delete to authenticated
+  using (auth.uid() = user_id);
+
+grant select, insert, update, delete on public.leads to authenticated;
 
 create or replace function public.enforce_free_workspace_limit()
 returns trigger
