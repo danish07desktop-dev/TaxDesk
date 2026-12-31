@@ -300,7 +300,6 @@ export function InvoiceForm({
                   onChange={(v) => updateSender('state', v)}
                   showCode
                   badgePosition="right"
-                  popoverWidth="320px"
                 />
               </div>
               <div>
@@ -339,7 +338,6 @@ export function InvoiceForm({
                   onChange={(v) => updateMeta('currency', v as CurrencyCode)}
                   showCode
                   badgePosition="left"
-                  popoverWidth="340px"
                   searchable
                 />
               </div>
@@ -475,7 +473,6 @@ export function InvoiceForm({
                     onChange={(v) => updateClient('state', v)}
                     showCode
                     badgePosition="right"
-                    popoverWidth="320px"
                   />
                 </div>
                 <div>
@@ -748,7 +745,6 @@ export function InvoiceForm({
                       }}
                       showCode
                       badgePosition="right"
-                      popoverWidth="380px"
                       searchable
                       allowCustom
                     />
@@ -800,7 +796,6 @@ export function InvoiceForm({
                           onChange={(v) => updateLineItem(item.id, 'gstRate', Number(v) as GstRate)}
                           showCode
                           badgePosition="right"
-                          popoverWidth="220px"
                         />
                       )}
                     </div>
