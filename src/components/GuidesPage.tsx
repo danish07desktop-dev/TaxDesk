@@ -65,11 +65,11 @@ export function GuidesPage({ onNotify }: GuidesPageProps) {
       {/* Header & Search */}
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0F4C3A]/20 bg-[#CFE5DA] px-3 py-1 font-ledger text-[10.5px] font-semibold uppercase tracking-wider text-[#0B3B2E] mb-2.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0F4C3A]/20 bg-[#CFE5DA] px-3 py-1 font-body text-[10.5px] font-semibold uppercase tracking-wider text-[#0B3B2E] mb-2.5">
             <BookOpen className="h-3.5 w-3.5" />
             GST &amp; TDS Reference Library
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#13221C]">
+          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#13221C]">
             Guides, Rules &amp; SAC Code Lookup
           </h1>
           <p className="mt-2 text-sm text-slate-600 leading-relaxed">
@@ -126,14 +126,14 @@ export function GuidesPage({ onNotify }: GuidesPageProps) {
               <article key={guide.id} className="surface-card card-pop rounded-2xl p-6 flex flex-col justify-between gap-5">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`rounded-full border px-2.5 py-0.5 font-ledger text-[9.5px] font-semibold ${accentClass}`}>
+                    <span className={`rounded-full border px-2.5 py-0.5 font-body text-[9.5px] font-semibold ${accentClass}`}>
                       {guide.badge}
                     </span>
-                    <span className="font-ledger text-[9.5px] uppercase tracking-wider text-slate-400">
+                    <span className="font-body text-[9.5px] uppercase tracking-wider text-slate-400">
                       {guide.category}
                     </span>
                   </div>
-                  <h2 className="mt-3.5 font-editorial text-xl font-medium text-[#13221C] leading-snug">
+                  <h2 className="mt-3.5 font-display text-xl font-medium text-[#13221C] leading-snug">
                     {guide.title}
                   </h2>
                   <p className="mt-2 text-xs leading-relaxed text-slate-600">{guide.summary}</p>
@@ -149,14 +149,14 @@ export function GuidesPage({ onNotify }: GuidesPageProps) {
 
                 {guide.example && (
                   <div className="rounded-xl border border-[#C8D6CE] bg-[#FFFFFF] p-3 text-[11px]">
-                    <div className="font-ledger text-[9px] uppercase tracking-wider text-slate-500 mb-1.5">
+                    <div className="font-body text-[9px] uppercase tracking-wider text-slate-500 mb-1.5">
                       {guide.example.label}
                     </div>
                     <div className="space-y-1">
                       {guide.example.lines.map((line) => (
                         <div key={line.left} className="flex items-center justify-between gap-2">
                           <span className="text-slate-600">{line.left}</span>
-                          <span className={`font-ledger font-semibold ${line.highlight ? 'text-[#0B3B2E]' : 'text-[#13221C]'}`}>
+                          <span className={`font-body font-semibold ${line.highlight ? 'text-[#0B3B2E]' : 'text-[#13221C]'}`}>
                             {line.right}
                           </span>
                         </div>
@@ -173,7 +173,7 @@ export function GuidesPage({ onNotify }: GuidesPageProps) {
                 {makerImageFailed ? (
                   <div className="flex h-full flex-col items-center justify-center gap-3 text-[#0B3B2E]">
                     <Code2 className="h-9 w-9" aria-hidden="true" />
-                    <span className="font-ledger text-xs font-semibold uppercase tracking-wider">
+                    <span className="font-body text-xs font-semibold uppercase tracking-wider">
                       Maker photo slot
                     </span>
                   </div>
@@ -188,13 +188,13 @@ export function GuidesPage({ onNotify }: GuidesPageProps) {
                 )}
               </div>
               <div className="border-t border-[#C8D6CE] bg-[#E6F2EC] p-5">
-                <div className="font-ledger text-[10px] font-semibold uppercase tracking-widest text-[#0B3B2E]">
+                <div className="font-body text-[10px] font-semibold uppercase tracking-widest text-[#0B3B2E]">
                   Maker · Vibe coder
                 </div>
-                <h2 className="mt-2 font-editorial text-xl font-medium text-[#13221C]">
+                <h2 className="mt-2 font-display text-xl font-medium text-[#13221C]">
                   Meet the ZyroBill maker
                 </h2>
-                <p className="mt-2 font-editorial text-lg font-bold leading-relaxed tracking-[-0.02em] text-[#13221C]">
+                <p className="mt-2 font-display text-lg font-bold leading-relaxed tracking-[-0.02em] text-[#13221C]">
                   Hey, I'm <span className="text-[#0F4C3A]">Mohd Danish Khan</span>. I don't overcomplicate things. I vibe code tools that look sharp, work fast, and solve real problems. That's how <span className="text-[#0F4C3A]">ZyroBill</span> was built.
                 </p>
               </div>
@@ -208,12 +208,12 @@ export function GuidesPage({ onNotify }: GuidesPageProps) {
         <div className="surface-card rounded-2xl overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#C8D6CE] px-6 py-4 bg-[#FFFFFF]">
             <div>
-              <h2 className="font-editorial text-xl font-medium text-[#13221C]">
+              <h2 className="font-display text-xl font-medium text-[#13221C]">
                 Common Freelance HSN / SAC Codes
               </h2>
               <p className="text-xs text-slate-500">Click any code to copy it straight to your clipboard.</p>
             </div>
-            <span className="font-ledger text-[10px] font-semibold uppercase tracking-wider text-[#0B3B2E]">
+            <span className="font-body text-[10px] font-semibold uppercase tracking-wider text-[#0B3B2E]">
               Standard GST Rate: 18%
             </span>
           </div>
@@ -228,11 +228,11 @@ export function GuidesPage({ onNotify }: GuidesPageProps) {
                   className="bg-white px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#FFFFFF] transition-colors cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <div className="font-ledger text-sm font-bold text-[#0B3B2E]">{sac.code}</div>
+                    <div className="font-display text-sm font-bold text-[#0B3B2E]">{sac.code}</div>
                     <div className="text-xs text-slate-600 truncate">{sac.label}</div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="rounded bg-[#E6F2EC] px-1.5 py-0.5 font-ledger text-[10px] font-semibold text-slate-600">
+                    <span className="rounded bg-[#E6F2EC] px-1.5 py-0.5 font-body text-[10px] font-semibold text-slate-600">
                       {sac.defaultGst}%
                     </span>
                     {isCopied ? (
@@ -251,7 +251,7 @@ export function GuidesPage({ onNotify }: GuidesPageProps) {
       {/* FAQ Accordion */}
       {filteredFaqs.length > 0 && (
         <div className="max-w-4xl">
-          <h2 className="font-editorial text-2xl font-medium text-[#13221C] mb-4">
+          <h2 className="font-display text-2xl font-medium text-[#13221C] mb-4">
             Frequently Asked Questions
           </h2>
           <div className="surface-card rounded-2xl divide-y divide-slate-900/[0.07] overflow-hidden">

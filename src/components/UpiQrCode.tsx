@@ -62,7 +62,7 @@ export function UpiQrCode({ upiUri, upiId, size = 82, compact = false }: UpiQrCo
         className="block rounded-[2px]"
       />
       {!compact && (
-        <span className="mt-1 font-ledger text-[7.5px] font-semibold tracking-wider uppercase text-[#0B3B2E]">
+        <span className="mt-1 font-body text-[7.5px] font-semibold tracking-wider uppercase text-[#0B3B2E]">
           Scan to Pay UPI
         </span>
       )}

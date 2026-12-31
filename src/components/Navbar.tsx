@@ -56,7 +56,7 @@ function PlanBadge({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 font-ledger text-[13px] font-bold uppercase tracking-wider ${colorClass}`}
+      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 font-display text-[13px] font-bold uppercase tracking-wider ${colorClass}`}
       title={error ?? (plan ? `${label} plan` : 'The profile plan is unavailable.')}
       aria-label={`Current plan: ${label}`}
     >
@@ -115,11 +115,11 @@ export function Navbar({
           </div>
           <div className="leading-none">
             <div className="flex items-baseline gap-1.5">
-              <span className="font-editorial text-[1.35rem] font-semibold tracking-tight">
+              <span className="font-display text-[1.35rem] font-semibold tracking-tight">
                 ZyroBill
               </span>
               <span
-                className={`rounded-full px-1.5 py-0.5 font-ledger text-[9.5px] font-semibold tracking-wider ${
+                className={`rounded-full px-1.5 py-0.5 font-body text-[9.5px] font-semibold tracking-wider ${
                   isDarkHero
                     ? 'bg-[#CFE5DA]/20 text-[#D6ECE1] border border-[#CFE5DA]/30'
                     : 'bg-[#CFE5DA] text-[#0B3B2E] border border-[#0F4C3A]/20'

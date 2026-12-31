@@ -17,10 +17,10 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
           <ArrowLeft className="h-4 w-4" />
           Back to ZyroBill
         </button>
-        <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
+        <div className="font-body text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
           Get in touch
         </div>
-        <h1 className="mt-2 font-editorial text-4xl font-medium tracking-tight text-[#13221C]">
+        <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-[#13221C]">
           Contact Us
         </h1>
         <p className="mt-4 text-base leading-relaxed text-slate-600">
@@ -30,7 +30,7 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
         <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="space-y-6">
             <div>
-              <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
+              <div className="font-body text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
                 Company
               </div>
               <p className="text-slate-600">
@@ -38,7 +38,7 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
               </p>
             </div>
             <div>
-              <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
+              <div className="font-body text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
                 Location
               </div>
               <div className="flex items-start gap-3 text-sm text-slate-600">
@@ -52,7 +52,7 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
 
           <div className="space-y-6">
             <div>
-              <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
+              <div className="font-body text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
                 Email
               </div>
               <div className="flex items-start gap-3 text-sm text-slate-600">
@@ -63,7 +63,7 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
               </div>
             </div>
             <div>
-              <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
+              <div className="font-body text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
                 Response SLA
               </div>
               <p className="text-sm leading-relaxed text-slate-600">
@@ -74,7 +74,7 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
 
           <div className="space-y-6">
             <div>
-              <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
+              <div className="font-body text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
                 Common topics
               </div>
               <ul className="space-y-2 text-sm text-slate-600">

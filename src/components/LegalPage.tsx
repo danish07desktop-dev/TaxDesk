@@ -70,10 +70,10 @@ export function LegalPage({ document, onNavigate }: LegalPageProps) {
           <ArrowLeft className="h-4 w-4" />
           Back to ZyroBill
         </button>
-        <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
+        <div className="font-body text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
           {content.eyebrow}
         </div>
-        <h1 className="mt-2 font-editorial text-4xl font-medium tracking-tight text-[#13221C]">
+        <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-[#13221C]">
           {content.title}
         </h1>
         <p className="mt-4 text-base leading-relaxed text-slate-600">{content.introduction}</p>
@@ -81,7 +81,7 @@ export function LegalPage({ document, onNavigate }: LegalPageProps) {
         <div className="mt-8 space-y-7">
           {content.sections.map((section) => (
             <section key={section.title}>
-              <h2 className="font-editorial text-2xl font-medium text-[#13221C]">{section.title}</h2>
+              <h2 className="font-display text-2xl font-medium text-[#13221C]">{section.title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">{section.body}</p>
             </section>
           ))}

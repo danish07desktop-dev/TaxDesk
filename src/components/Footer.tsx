@@ -21,7 +21,7 @@ export function Footer({ onNavigate }: FooterProps) {
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0B3B2E]">
                 <img src="/zyrobill-icon.svg" alt="" className="h-4.5 w-4.5" aria-hidden="true" />
               </div>
-              <span className="font-editorial text-xl font-semibold text-[#13221C]">
+              <span className="font-display text-xl font-semibold text-[#13221C]">
             ZyroBill
               </span>
             </button>
@@ -35,7 +35,7 @@ export function Footer({ onNavigate }: FooterProps) {
           </div>
 
           <div className="md:col-span-3 space-y-2.5">
-            <div className="font-ledger text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+            <div className="font-body text-[10px] font-semibold uppercase tracking-widest text-slate-500">
               Product
             </div>
             <ul className="space-y-2 text-[13px] font-medium text-slate-700">
@@ -63,7 +63,7 @@ export function Footer({ onNavigate }: FooterProps) {
           </div>
 
           <div className="md:col-span-4 space-y-2.5">
-            <div className="font-ledger text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+            <div className="font-body text-[10px] font-semibold uppercase tracking-widest text-slate-500">
               ZyroBill Pro Roadmap
             </div>
             <ul className="space-y-2 text-[13px] font-medium text-slate-700">
@@ -118,7 +118,7 @@ export function Footer({ onNavigate }: FooterProps) {
               Contact
             </button>
           </nav>
-          <span className="font-ledger text-xs">Supabase account storage • Guest session only</span>
+          <span className="font-body text-xs">Supabase account storage • Guest session only</span>
         </div>
       </div>
     </footer>

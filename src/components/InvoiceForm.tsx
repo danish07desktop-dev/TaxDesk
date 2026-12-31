@@ -196,7 +196,7 @@ export function InvoiceForm({
               <Building2 className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-[13.5px] font-bold text-[#13221C]">Sender Details</h2>
+              <h2 className="text-[13.5px] font-display font-bold text-[#13221C]">Sender Details</h2>
               <p className="truncate text-[11px] text-slate-500">
                 {invoice.sender.businessName || 'Your studio / name'}
                 {invoice.sender.state ? ` · ${invoice.sender.state}` : ''}
@@ -368,7 +368,7 @@ export function InvoiceForm({
               <User className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-[13.5px] font-bold text-[#13221C]">Client Details</h2>
+              <h2 className="text-[13.5px] font-display font-bold text-[#13221C]">Client Details</h2>
               <p className="truncate text-[11px] text-slate-500">
                 {invoice.client.company || invoice.client.name || 'Add bill-to client'}
                 {invoice.client.country === 'Outside India'
@@ -411,7 +411,7 @@ export function InvoiceForm({
                       {loc === 'Outside India' ? <Globe className="h-3.5 w-3.5" /> : <Building2 className="h-3.5 w-3.5" />}
                       {loc}
                       {loc === 'Outside India' && (
-                        <span className="rounded bg-[#0F4C3A]/15 px-1 py-0.5 font-ledger text-[9px] font-bold text-[#0B3B2E]">
+                        <span className="rounded bg-[#0F4C3A]/15 px-1 py-0.5 font-body text-[9px] font-display font-bold text-[#0B3B2E]">
                           0%
                         </span>
                       )}
@@ -657,17 +657,17 @@ export function InvoiceForm({
               <Hash className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-[13.5px] font-bold text-[#13221C]">Line Items</h2>
+              <h2 className="text-[13.5px] font-display font-bold text-[#13221C]">Line Items</h2>
               <p className="text-[11px] text-slate-500">
                 {invoice.items.length} {invoice.items.length === 1 ? 'item' : 'items'} · Subtotal{' '}
-                <span className="font-ledger font-semibold text-[#13221C]">
+                <span className="font-body font-semibold text-[#13221C]">
                   {formatCurrency(totals.subtotal, invoice.meta.currency)}
                 </span>
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`hidden sm:inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-ledger text-[10px] font-semibold ${taxBadge.className}`}>
+            <span className={`hidden sm:inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-body text-[10px] font-semibold ${taxBadge.className}`}>
               <Sparkles className="h-2.5 w-2.5" />
               {taxBadge.label}
             </span>
@@ -761,7 +761,7 @@ export function InvoiceForm({
                               }}
                               className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-[#CFE5DA] cursor-pointer"
                             >
-                              <span className="font-ledger font-semibold text-[#0B3B2E]">{sac.code}</span>
+                              <span className="font-body font-semibold text-[#0B3B2E]">{sac.code}</span>
                               <span className="truncate text-slate-600 flex-1">{sac.label}</span>
                             </button>
                           ))}
@@ -800,7 +800,7 @@ export function InvoiceForm({
                     <div className="col-span-2 sm:col-span-3">
                       <label htmlFor={`item-gst-${item.id}`} className="td-label">GST Rate</label>
                       {totals.taxMode === 'export' ? (
-                        <div className="flex h-[48px] items-center justify-center rounded-[0.55rem] border border-[#0F4C3A]/25 bg-[#E6F2EC] font-ledger text-[11px] font-semibold text-[#0B3B2E]">
+                        <div className="flex h-[48px] items-center justify-center rounded-[0.55rem] border border-[#0F4C3A]/25 bg-[#E6F2EC] font-body text-[11px] font-semibold text-[#0B3B2E]">
                           0% LUT
                         </div>
                       ) : (
@@ -823,11 +823,11 @@ export function InvoiceForm({
                   <div className="flex items-center justify-between border-t border-slate-200/70 pt-2 text-[11px] text-slate-500">
                     <span>
                       Taxable:{' '}
-                      <strong className="font-ledger text-[#13221C]">
+                      <strong className="font-body text-[#13221C]">
                         {formatCurrency(calc?.taxableAmount || 0, invoice.meta.currency)}
                       </strong>
                     </span>
-                    <span className="font-ledger font-semibold text-[#0B3B2E]">
+                    <span className="font-body font-semibold text-[#0B3B2E]">
                       {formatCurrency(calc?.totalAmount || 0, invoice.meta.currency)}
                     </span>
                   </div>
@@ -860,7 +860,7 @@ export function InvoiceForm({
               <Wallet className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-[13.5px] font-bold text-[#13221C]">Tax &amp; TDS Deductions</h2>
+              <h2 className="text-[13.5px] font-display font-bold text-[#13221C]">Tax &amp; TDS Deductions</h2>
               <p className="text-[11px] text-slate-500">
                 {invoice.tds.enabled
                   ? `TDS ${totals.tdsRate}% active · -${formatCurrency(totals.tdsAmount, invoice.meta.currency)}`
@@ -879,7 +879,7 @@ export function InvoiceForm({
           <div className="border-t border-[#C8D6CE] px-4 py-4 space-y-3.5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-bold text-[#13221C]">Client deducts TDS?</div>
+                <div className="text-xs font-display font-bold text-[#13221C]">Client deducts TDS?</div>
                 <div className="text-[11px] text-slate-500">
                   Computed on taxable subtotal per CBDT Circular 23/2017.
                 </div>
@@ -924,7 +924,7 @@ export function InvoiceForm({
                             : 'border-[#0F4C3A]/20 bg-[#FFFFFF]/60 text-slate-700 hover:bg-[#FFFFFF]'
                         }`}
                       >
-                        <div className="font-ledger text-[11px] font-bold">{preset.shortLabel}</div>
+                        <div className="font-body text-[11px] font-display font-bold">{preset.shortLabel}</div>
                         <div className="mt-0.5 text-[9.5px] text-slate-500">
                           {preset.section === '194J' ? 'Prof. / Tech' : preset.section === '194C-ind' ? 'Ind / HUF' : 'Firm / Co'}
                         </div>
@@ -953,7 +953,7 @@ export function InvoiceForm({
                       className="td-input td-input-mono w-20 py-2 bg-white"
                     />
                   </div>
-                  <span className="font-ledger font-bold text-[#0B3B2E]">
+                  <span className="font-display font-bold text-[#0B3B2E]">
                     -{formatCurrency(totals.tdsAmount, invoice.meta.currency)}
                   </span>
                 </div>
@@ -975,7 +975,7 @@ export function InvoiceForm({
               <QrCode className="h-4 w-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-[13.5px] font-bold text-[#13221C]">UPI QR, Bank &amp; Notes</h2>
+              <h2 className="text-[13.5px] font-display font-bold text-[#13221C]">UPI QR, Bank &amp; Notes</h2>
               <p className="truncate text-[11px] text-slate-500">
                 {invoice.sender.upiId ? `UPI: ${invoice.sender.upiId}` : 'Add UPI ID for scannable QR'}
               </p>

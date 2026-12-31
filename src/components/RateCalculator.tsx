@@ -59,11 +59,11 @@ export function RateCalculator({
       {/* Header */}
       <div className="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0F4C3A]/20 bg-[#CFE5DA] px-3 py-1 font-ledger text-[10.5px] font-semibold uppercase tracking-wider text-[#0B3B2E] mb-2.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0F4C3A]/20 bg-[#CFE5DA] px-3 py-1 font-body text-[10.5px] font-semibold uppercase tracking-wider text-[#0B3B2E] mb-2.5">
             <Calculator className="h-3.5 w-3.5" />
             Rate Lab
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#13221C]">
+          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#13221C]">
             Freelance Rate &amp; Section 44ADA Lab
           </h1>
           <p className="mt-2 text-sm text-slate-600 leading-relaxed">
@@ -85,7 +85,7 @@ export function RateCalculator({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Inputs Panel */}
         <div className="lg:col-span-5 surface-card card-pop rounded-2xl p-6 space-y-5">
-          <h2 className="font-editorial text-xl font-medium text-[#13221C]">Your Monthly Targets</h2>
+          <h2 className="font-display text-xl font-medium text-[#13221C]">Your Monthly Targets</h2>
           {calculationLoading ? (
             <p role="status" className="text-sm text-slate-500">Loading your saved calculation…</p>
           ) : calculationError ? (
@@ -113,7 +113,7 @@ export function RateCalculator({
                 <label htmlFor="calc-take-home" className="td-label mb-0">
                   Desired Monthly Take-Home (₹)
                 </label>
-                <span className="font-ledger text-xs font-bold text-[#0B3B2E]">
+                <span className="font-display text-xs font-bold text-[#0B3B2E]">
                   {formatCurrency(inputs.desiredTakeHome, 'INR', 0)}
                 </span>
               </div>
@@ -222,10 +222,10 @@ export function RateCalculator({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="obsidian-panel card-pop rounded-2xl p-5 text-white shadow-lg">
               <div className="flex items-center justify-between text-[#D6ECE1]">
-                <span className="font-ledger text-[10px] font-semibold uppercase tracking-widest">Hourly Rate</span>
+                <span className="font-body text-[10px] font-semibold uppercase tracking-widest">Hourly Rate</span>
                 <Clock className="h-4 w-4" />
               </div>
-              <div className="mt-3 font-ledger text-2xl font-bold tracking-tight">
+              <div className="mt-3 font-display text-2xl font-bold tracking-tight">
                 {formatCurrency(outputs.recommendedHourlyRate, 'INR', 0)}
               </div>
               <div className="mt-1 text-[11px] text-[#D6ECE1]">per hour (excl. GST)</div>
@@ -233,10 +233,10 @@ export function RateCalculator({
 
             <div className="surface-card card-pop rounded-2xl p-5">
               <div className="flex items-center justify-between text-[#0B3B2E]">
-                <span className="font-ledger text-[10px] font-semibold uppercase tracking-widest">Day Rate</span>
+                <span className="font-body text-[10px] font-semibold uppercase tracking-widest">Day Rate</span>
                 <Calendar className="h-4 w-4" />
               </div>
-              <div className="mt-3 font-ledger text-2xl font-bold tracking-tight text-[#13221C]">
+              <div className="mt-3 font-display text-2xl font-bold tracking-tight text-[#13221C]">
                 {formatCurrency(outputs.recommendedDayRate, 'INR', 0)}
               </div>
               <div className="mt-1 text-[11px] text-slate-500">for {inputs.hoursPerDay} hrs / day</div>
@@ -244,10 +244,10 @@ export function RateCalculator({
 
             <div className="surface-card card-pop rounded-2xl p-5 border-[#0F4C3A]/20 bg-[#FFFFFF]">
               <div className="flex items-center justify-between text-[#0B3B2E]">
-                <span className="font-ledger text-[10px] font-semibold uppercase tracking-widest">Monthly Retainer</span>
+                <span className="font-body text-[10px] font-semibold uppercase tracking-widest">Monthly Retainer</span>
                 <Repeat className="h-4 w-4" />
               </div>
-              <div className="mt-3 font-ledger text-2xl font-bold tracking-tight text-[#0B3B2E]">
+              <div className="mt-3 font-display text-2xl font-bold tracking-tight text-[#0B3B2E]">
                 {formatCurrency(outputs.recommendedRetainer, 'INR', 0)}
               </div>
               <div className="mt-1 text-[11px] text-slate-500">target billing / mo</div>
@@ -257,11 +257,11 @@ export function RateCalculator({
           {/* Visual SVG Stacked Bar Breakdown */}
           <div className="surface-card card-pop rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#13221C] flex items-center gap-2">
+              <h3 className="text-sm font-display font-bold text-[#13221C] flex items-center gap-2">
                 <IndianRupee className="h-4 w-4 text-[#0B3B2E]" />
                 Monthly Revenue Allocation
               </h3>
-              <span className="font-ledger text-xs font-semibold text-slate-600">
+              <span className="font-body text-xs font-semibold text-slate-600">
                 Gross Needed:{' '}
                 <strong className="text-[#13221C]">
                   {formatCurrency(outputs.grossMonthlyRequired, 'INR', 0)}
@@ -309,7 +309,7 @@ export function RateCalculator({
                   <span className="h-2.5 w-2.5 rounded-full bg-[#0F4C3A]" />
                   Take-Home
                 </span>
-                <span className="font-ledger font-semibold text-[#13221C]">
+                <span className="font-body font-semibold text-[#13221C]">
                   {Math.round(takeHomeW)}%
                 </span>
               </div>
@@ -318,7 +318,7 @@ export function RateCalculator({
                   <span className="h-2.5 w-2.5 rounded-full bg-[#0B3B2E]" />
                   Expenses
                 </span>
-                <span className="font-ledger font-semibold text-[#13221C]">
+                <span className="font-body font-semibold text-[#13221C]">
                   {Math.round(expenseW)}%
                 </span>
               </div>
@@ -327,7 +327,7 @@ export function RateCalculator({
                   <span className="h-2.5 w-2.5 rounded-full bg-[#0F4C3A]" />
                   Tax Buffer
                 </span>
-                <span className="font-ledger font-semibold text-[#0F4C3A]">
+                <span className="font-body font-semibold text-[#0F4C3A]">
                   {Math.round(taxW)}%
                 </span>
               </div>
@@ -336,7 +336,7 @@ export function RateCalculator({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-xs">
               <div className="rounded-xl bg-[#FFFFFF] border border-[#C8D6CE] p-3.5">
                 <div className="text-slate-500 font-medium">Cashflow after {inputs.tdsPercent}% TDS</div>
-                <div className="mt-1 font-ledger text-lg font-bold text-[#13221C]">
+                <div className="mt-1 font-body text-lg font-display font-bold text-[#13221C]">
                   {formatCurrency(outputs.effectiveMonthlyAfterTds, 'INR', 0)}
                 </div>
                 <div className="mt-0.5 text-[10.5px] text-slate-500">
@@ -345,7 +345,7 @@ export function RateCalculator({
               </div>
               <div className="rounded-xl bg-[#FFFFFF] border border-[#C8D6CE] p-3.5">
                 <div className="text-slate-500 font-medium">Annualized Billing (12 Mo)</div>
-                <div className="mt-1 font-ledger text-lg font-bold text-[#13221C]">
+                <div className="mt-1 font-body text-lg font-display font-bold text-[#13221C]">
                   {formatCurrency(outputs.annualizedRevenue, 'INR', 0)}
                 </div>
                 <div className="mt-0.5 text-[10.5px] text-[#0F4C3A] font-medium">
@@ -361,16 +361,16 @@ export function RateCalculator({
           <div className="surface-card card-pop rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2 text-[#0B3B2E] font-ledger text-[10px] font-semibold uppercase tracking-widest">
+                <div className="flex items-center gap-2 text-[#0B3B2E] font-body text-[10px] font-semibold uppercase tracking-widest">
                   <Scale className="h-3.5 w-3.5" />
                   New Tax Regime Estimate
                 </div>
-                <h3 className="mt-1 font-editorial text-xl font-medium text-[#13221C]">
+                <h3 className="mt-1 font-display text-xl font-medium text-[#13221C]">
                   Regular Expenses vs Section 44ADA Presumptive
                 </h3>
               </div>
               {outputs.presumptiveAnnualSavings > 0 && (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#CFE5DA]/30 bg-[#CFE5DA] px-3 py-1 font-ledger text-[11px] font-bold text-[#0B3B2E]">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#CFE5DA]/30 bg-[#CFE5DA] px-3 py-1 font-body text-[11px] font-display font-bold text-[#0B3B2E]">
                   <Sparkles className="h-3.5 w-3.5 text-[#CFE5DA]" />
                   Save ~{formatCurrency(outputs.presumptiveAnnualSavings, 'INR', 0)} / yr
                 </div>
@@ -380,10 +380,10 @@ export function RateCalculator({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="rounded-xl border border-[#C8D6CE] bg-[#FFFFFF] p-4 space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#13221C]">Regular Books</span>
-                  <span className="font-ledger text-[10px] text-slate-500">Actual Expenses</span>
+                  <span className="font-display font-bold text-[#13221C]">Regular Books</span>
+                  <span className="font-body text-[10px] text-slate-500">Actual Expenses</span>
                 </div>
-                <div className="font-ledger text-[11px] text-slate-600">
+                <div className="font-body text-[11px] text-slate-600">
                   Taxable: <strong>{formatCurrency(outputs.regularTaxableIncome, 'INR', 0)}</strong>
                 </div>
                 <div className="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden">
@@ -391,7 +391,7 @@ export function RateCalculator({
                 </div>
                 <div className="flex items-baseline justify-between">
                   <span className="text-[10.5px] text-slate-500">Est. Annual Tax</span>
-                  <span className="font-ledger text-base font-bold text-[#0F4C3A]">
+                  <span className="font-display text-base font-bold text-[#0F4C3A]">
                     {formatCurrency(outputs.regularEstimatedTax, 'INR', 0)}
                   </span>
                 </div>
@@ -399,10 +399,10 @@ export function RateCalculator({
 
               <div className="rounded-xl border border-[#0F4C3A]/25 bg-[#CFE5DA] p-4 space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#0B3B2E]">Section 44ADA</span>
-                  <span className="font-ledger text-[10px] text-[#0B3B2E] font-semibold">50% Deemed Profit</span>
+                  <span className="font-display font-bold text-[#0B3B2E]">Section 44ADA</span>
+                  <span className="font-body text-[10px] text-[#0B3B2E] font-semibold">50% Deemed Profit</span>
                 </div>
-                <div className="font-ledger text-[11px] text-slate-700">
+                <div className="font-body text-[11px] text-slate-700">
                   Taxable: <strong>{formatCurrency(outputs.presumptiveTaxableIncome, 'INR', 0)}</strong>
                 </div>
                 <div className="h-2.5 w-full rounded-full bg-[#CFE5DA] overflow-hidden">
@@ -410,7 +410,7 @@ export function RateCalculator({
                 </div>
                 <div className="flex items-baseline justify-between">
                   <span className="text-[10.5px] text-slate-600">Est. Annual Tax</span>
-                  <span className="font-ledger text-base font-bold text-[#0B3B2E]">
+                  <span className="font-display text-base font-bold text-[#0B3B2E]">
                     {formatCurrency(outputs.presumptiveEstimatedTax, 'INR', 0)}
                   </span>
                 </div>

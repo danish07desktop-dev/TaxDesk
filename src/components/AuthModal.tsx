@@ -130,10 +130,10 @@ export function AuthModal({
         </button>
 
         <div key={activeMode} className="mb-6 animate-fade-up">
-          <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
+          <div className="font-body text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
             ZyroBill account
           </div>
-          <h2 id="auth-modal-title" className="mt-2 font-editorial text-3xl font-medium text-[#13221C]">
+          <h2 id="auth-modal-title" className="mt-2 font-display text-3xl font-medium text-[#13221C]">
             {activeMode === 'login'
               ? 'Welcome back'
               : activeMode === 'signup'

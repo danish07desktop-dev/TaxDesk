@@ -116,7 +116,7 @@ export function PaymentReminderModal({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="payment-reminder-title" className="font-editorial text-xl font-semibold text-[#13221C]">
+            <h2 id="payment-reminder-title" className="font-display text-xl font-semibold text-[#13221C]">
               Send Payment Reminder
             </h2>
             <p className="mt-1 text-sm text-slate-600">

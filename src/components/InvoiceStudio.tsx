@@ -346,7 +346,7 @@ export function InvoiceStudio({
           {/* Left: Invoice # + Status Pill + Drafts Trigger */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center rounded-lg border border-[#C8D6CE] bg-white px-2.5 py-1 shadow-2xs">
-              <span className="font-ledger text-[10px] text-slate-400 mr-1">#</span>
+              <span className="font-body text-[10px] text-slate-400 mr-1">#</span>
               <input
                 id="invoice-number"
                 type="text"
@@ -358,13 +358,13 @@ export function InvoiceStudio({
                     updatedAt: new Date().toISOString(),
                   }))
                 }
-                className="w-28 sm:w-32 font-ledger text-base font-semibold tabular-nums text-[#13221C] bg-transparent focus:outline-none"
+                className="w-28 sm:w-32 font-body text-base font-semibold tabular-nums text-[#13221C] bg-transparent focus:outline-none"
                 aria-label="Invoice number"
               />
               <button
                 type="button"
                 onClick={handleIncrementNo}
-                className="ml-1 rounded bg-[#E6F2EC] px-1.5 py-0.5 font-ledger text-[10px] font-bold text-[#0B3B2E] hover:bg-[#0F4C3A] hover:text-white transition-colors cursor-pointer"
+                className="ml-1 rounded bg-[#E6F2EC] px-1.5 py-0.5 font-display text-[10px] font-bold text-[#0B3B2E] hover:bg-[#0F4C3A] hover:text-white transition-colors cursor-pointer"
                 title="Increment invoice number"
               >
                 +1
@@ -379,7 +379,7 @@ export function InvoiceStudio({
                 value={currentStatus}
                 onChange={(e) => handleSetStatus(e.target.value as InvoiceStatus)}
                 aria-label="Invoice status"
-                className={`appearance-none rounded-full border pl-5 pr-6 py-1.5 font-ledger text-base font-semibold cursor-pointer focus:outline-none ${statusObj.style}`}
+                className={`appearance-none rounded-full border pl-5 pr-6 py-1.5 font-body text-base font-semibold cursor-pointer focus:outline-none ${statusObj.style}`}
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -474,7 +474,7 @@ export function InvoiceStudio({
 
         {/* Template selector strip for < xl screens */}
         <div className="xl:hidden border-t border-[#C8D6CE] px-4 py-1.5 flex items-center gap-1.5 overflow-x-auto">
-          <span className="font-ledger text-[9.5px] uppercase tracking-wider text-slate-500 mr-1 shrink-0">
+          <span className="font-body text-[9.5px] uppercase tracking-wider text-slate-500 mr-1 shrink-0">
             Template:
           </span>
           {TEMPLATES.map((tpl) => {
@@ -547,7 +547,7 @@ export function InvoiceStudio({
       <section className="surface-card mx-auto mt-5 max-w-[1400px] rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-editorial text-xl font-semibold text-[#13221C]">Payment Overview</h2>
+            <h2 className="font-display text-xl font-semibold text-[#13221C]">Payment Overview</h2>
             <p className="mt-1 text-sm text-slate-600">Billed totals use the amount due after TDS.</p>
           </div>
           <button
@@ -568,7 +568,7 @@ export function InvoiceStudio({
           ] as const).map(([key, label]) => (
             <div key={key} className="rounded-xl border border-[#C8D6CE] bg-[#E6F2EC]/60 p-3">
               <div className="text-sm font-semibold text-slate-600">{label}</div>
-              <div className="mt-1 space-y-0.5 font-ledger text-sm font-bold tabular-nums text-[#13221C]">
+              <div className="mt-1 space-y-0.5 font-display text-sm font-bold tabular-nums text-[#13221C]">
                 {paymentTotals.length > 0
                   ? paymentTotals.map(([currency, amounts]) => (
                     <div key={currency}>{currency} {formatCurrency(amounts[key], currency)}</div>
@@ -582,7 +582,7 @@ export function InvoiceStudio({
         <div className="mt-4 border-t border-[#C8D6CE] pt-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="w-full sm:w-auto">
-              <h3 className="font-editorial text-lg font-semibold text-[#13221C]">CA GST &amp; TDS Report</h3>
+              <h3 className="font-display text-lg font-semibold text-[#13221C]">CA GST &amp; TDS Report</h3>
               <p className="mt-1 text-sm text-slate-600">
                 Export saved invoices by invoice date and payment status.
               </p>
@@ -645,7 +645,7 @@ export function InvoiceStudio({
             <div className="mt-4 space-y-3">
               {[...caReportSummary].map(([currency, summary]) => (
                 <div key={currency}>
-                  <h4 className="mb-2 font-ledger text-sm font-bold text-[#13221C]">{currency} summary</h4>
+                  <h4 className="mb-2 font-display text-sm font-bold text-[#13221C]">{currency} summary</h4>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-7">
                     {([
                       ['Taxable Subtotal', summary.subtotal],
@@ -658,7 +658,7 @@ export function InvoiceStudio({
                     ] as const).map(([label, amount]) => (
                       <div key={label} className="rounded-lg border border-[#C8D6CE] bg-white px-3 py-2">
                         <div className="text-xs font-semibold text-slate-600">{label}</div>
-                        <div className="mt-1 font-ledger text-sm font-bold tabular-nums text-[#13221C]">
+                        <div className="mt-1 font-display text-sm font-bold tabular-nums text-[#13221C]">
                           {formatCurrency(amount, currency)}
                         </div>
                       </div>
@@ -771,7 +771,7 @@ export function InvoiceStudio({
                 <span className="text-xs font-semibold text-[#13221C]">
                   Live A4 Preview
                 </span>
-                <span className="font-ledger text-[10.5px] text-slate-500">
+                <span className="font-body text-[10.5px] text-slate-500">
                   · {TEMPLATES.find((t) => t.id === currentTemplate)?.label}
                 </span>
               </div>
@@ -803,7 +803,7 @@ export function InvoiceStudio({
           >
             <div className="flex items-center justify-between border-b border-[#C8D6CE] bg-white px-5 py-4">
               <div>
-                <h2 className="font-editorial text-xl font-medium text-[#13221C]">Saved Drafts</h2>
+                <h2 className="font-display text-xl font-medium text-[#13221C]">Saved Drafts</h2>
                 <p className="text-xs text-slate-500">
                   {isAuthenticated ? 'Saved to your account' : 'Temporary guest drafts'}
                 </p>
@@ -878,14 +878,14 @@ export function InvoiceStudio({
                           className="w-full text-left min-w-0 cursor-pointer"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="font-ledger text-xs font-bold text-[#0B3B2E]">
+                            <span className="font-display text-xs font-bold text-[#0B3B2E]">
                               {d.invoiceNumber || 'Untitled'}
                             </span>
-                            <span className={`rounded-full border px-2 py-0.5 font-ledger text-[9px] font-semibold ${ds.style}`}>
+                            <span className={`rounded-full border px-2 py-0.5 font-body text-[9px] font-semibold ${ds.style}`}>
                               {ds.label}
                             </span>
                             {recurringReadiness && (
-                              <span className="rounded-full border border-[#0F4C3A]/25 bg-white px-2 py-0.5 font-ledger text-[9px] font-semibold text-[#0F4C3A]">
+                              <span className="rounded-full border border-[#0F4C3A]/25 bg-white px-2 py-0.5 font-body text-[9px] font-semibold text-[#0F4C3A]">
                                 {recurringReadiness === 'ready' ? 'Ready' : 'Due soon'}
                               </span>
                             )}
@@ -893,7 +893,7 @@ export function InvoiceStudio({
                           <div className="mt-1 truncate text-xs font-semibold text-[#13221C]">
                             {d.clientLabel}
                           </div>
-                          <div className="mt-0.5 font-ledger text-[10.5px] text-slate-500">
+                          <div className="mt-0.5 font-body text-[10.5px] text-slate-500">
                             {formatCurrency(d.netPayable, d.currency)} · Due {d.dueDate || 'No due date'}
                             {d.data.recurring.enabled && ` · ${d.data.recurring.frequency} · Next run ${d.data.recurring.nextRunDate || 'not set'}`}
                           </div>
@@ -1013,7 +1013,7 @@ export function InvoiceStudio({
           >
             <div className="flex items-center justify-between border-b border-[#C8D6CE] bg-[#E6F2EC] px-5 py-4">
               <div>
-                <h2 className="font-editorial text-xl font-semibold text-[#13221C]">Client Ledger</h2>
+                <h2 className="font-display text-xl font-semibold text-[#13221C]">Client Ledger</h2>
                 <p className="text-sm text-slate-600">Invoice balances grouped by client.</p>
               </div>
               <button
@@ -1114,7 +1114,7 @@ export function InvoiceStudio({
                           <div key={entry.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-ledger text-sm font-bold text-[#0B3B2E]">{entry.invoiceNumber}</span>
+                                <span className="font-display text-sm font-bold text-[#0B3B2E]">{entry.invoiceNumber}</span>
                                 <span className={`rounded-full border px-2.5 py-1 text-sm font-semibold ${entryStatusStyle}`}>
                                   {entryStatusOption?.label ?? entryStatus}
                                 </span>

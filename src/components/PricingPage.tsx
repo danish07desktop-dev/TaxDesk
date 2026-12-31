@@ -67,11 +67,11 @@ export function PricingPage({
     <div className="no-print animate-page-enter">
       <section className="obsidian-panel py-14 text-white sm:py-16">
         <div className="mx-auto max-w-[1160px] space-y-4 px-4 text-center sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1 font-ledger text-xs font-semibold uppercase tracking-widest text-[#D6ECE1]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1 font-body text-xs font-medium uppercase tracking-widest text-[#D6ECE1]">
             <Crown className="h-4 w-4" />
             Simple plans for freelancers
           </div>
-          <h1 className="font-editorial text-4xl font-medium tracking-tight sm:text-5xl">
+          <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
             Choose your plan
           </h1>
           <p className="mx-auto max-w-2xl text-base leading-relaxed text-[#D6ECE1]">
@@ -101,25 +101,25 @@ export function PricingPage({
                 }`}
               >
                 {isPopular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#CFE5DA] px-4 py-1 font-ledger text-xs font-bold uppercase tracking-wider text-[#0B3B2E] shadow-lg">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#CFE5DA] px-4 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B3B2E] shadow-lg">
                     Most Popular
                   </div>
                 )}
 
                 <div>
-                  <div className={`font-ledger text-xs font-semibold uppercase tracking-widest ${
+                  <div className={`font-display text-xs font-semibold uppercase tracking-widest ${
                     isActive ? 'text-[#D6ECE1]' : 'text-slate-500'
                   }`}>
                     {plan.name}
                   </div>
-                  <p className={`mt-2 min-h-12 text-sm leading-relaxed ${
+                  <p className={`mt-2 min-h-12 text-sm leading-relaxed font-normal ${
                     isActive ? 'text-[#D6ECE1]' : 'text-slate-600'
                   }`}>
                     {plan.description}
                   </p>
 
                   <div className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className={`font-ledger text-4xl font-bold sm:text-5xl ${
+                    <span className={`font-display text-4xl font-bold sm:text-5xl ${
                       isActive ? 'text-white' : 'text-[#13221C]'
                     }`}>
                       {plan.price}
@@ -130,7 +130,7 @@ export function PricingPage({
                   </div>
                   {plan.yearlyPrice && (
                     <div className="mt-3 flex items-baseline gap-x-2 gap-y-1">
-                      <span className={`font-ledger text-2xl font-bold sm:text-3xl ${
+                      <span className={`font-display text-2xl font-bold sm:text-3xl ${
                         isActive ? 'text-white' : 'text-[#13221C]'
                       }`}>
                         {plan.yearlyPrice}
@@ -142,7 +142,7 @@ export function PricingPage({
                   )}
 
                   <div className="mt-7 space-y-3">
-                    <div className="font-ledger text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    <div className="font-body text-xs font-medium uppercase tracking-wider text-slate-400">
                       Included
                     </div>
                     <ul className="mt-2 space-y-3">
@@ -163,7 +163,7 @@ export function PricingPage({
 
                   {plan.limitations.length > 0 && (
                     <div className="mt-6 space-y-3">
-                      <div className="font-ledger text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    <div className="font-body text-xs font-medium uppercase tracking-wider text-slate-400">
                         Limitations
                       </div>
                       <ul className="mt-2 space-y-3">
@@ -181,7 +181,7 @@ export function PricingPage({
                 <button
                   type="button"
                   onClick={plan.free ? () => onNavigate('/invoices') : handleUpgrade}
-                  className={`btn-press inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-base font-semibold ${
+                  className={`btn-press inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-base font-display font-semibold ${
                     isActive
                       ? 'border border-[#0F4C3A]/20 bg-white text-[#0F4C3A] hover:bg-[#E6F2EC]'
                       : 'bg-[#0F4C3A] text-white hover:bg-[#093327]'

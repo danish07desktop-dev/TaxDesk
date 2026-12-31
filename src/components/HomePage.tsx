@@ -96,7 +96,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                 Built for Indian Freelancers, Studios &amp; Consultants
               </div>
 
-              <h1 className="font-editorial text-[2.65rem] leading-[1.06] sm:text-5xl lg:text-[3.75rem] font-medium tracking-tight text-[#FFFFFF]">
+              <h1 className="font-display text-[2.65rem] leading-[1.06] sm:text-5xl lg:text-[3.75rem] font-medium tracking-tight text-[#FFFFFF]">
                 Invoicing made simple. No GST or TDS expertise needed.
               </h1>
 
@@ -164,18 +164,18 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                 >
                   <div className="flex items-start justify-between border-b-2 border-[#0F4C3A] pb-3.5">
                     <div>
-                      <div className="font-editorial text-lg font-semibold leading-tight text-[#13221C]">
+                      <div className="font-display text-lg font-semibold leading-tight text-[#13221C]">
                         Arjun Mehta Studio
                       </div>
-                      <div className="mt-0.5 font-ledger text-[9.5px] text-slate-500">
+                      <div className="mt-0.5 font-body text-[9.5px] text-slate-500">
                         GSTIN: 29ABCDE1234F1Z5 · KA (29)
                       </div>
                     </div>
                     <div className="text-right">
-                      <span className="inline-block rounded bg-[#0F4C3A] px-2 py-0.5 font-ledger text-[9px] font-semibold tracking-widest uppercase text-white">
+                      <span className="inline-block rounded bg-[#0F4C3A] px-2 py-0.5 font-body text-[9px] font-semibold tracking-widest uppercase text-white">
                         Tax Invoice
                       </span>
-                      <div className="mt-1 font-ledger text-xs font-semibold text-[#0B3B2E]">
+                      <div className="mt-1 font-body text-xs font-semibold text-[#0B3B2E]">
                         #TXD-2026-001
                       </div>
                     </div>
@@ -188,7 +188,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                       </div>
                       <div className="font-semibold text-[#13221C]">NovaStack Pvt Ltd · MH (27)</div>
                     </div>
-                    <span className="rounded-full border border-[#0F4C3A]/20 bg-white px-2 py-0.5 font-ledger text-[9px] font-semibold text-[#0B3B2E]">
+                    <span className="rounded-full border border-[#0F4C3A]/20 bg-white px-2 py-0.5 font-body text-[9px] font-semibold text-[#0B3B2E]">
                       IGST 18%
                     </span>
                   </div>
@@ -197,16 +197,16 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                     <div className="flex justify-between border-b border-slate-100 pb-1.5">
                       <div>
                         <div className="font-semibold text-[#13221C]">Frontend Architecture</div>
-                        <div className="font-ledger text-[9px] text-slate-500">SAC 998314 · 60 hrs × ₹1,500</div>
+                        <div className="font-body text-[9px] text-slate-500">SAC 998314 · 60 hrs × ₹1,500</div>
                       </div>
-                      <div className="font-ledger font-semibold">₹90,000.00</div>
+                      <div className="font-body font-semibold">₹90,000.00</div>
                     </div>
                     <div className="flex justify-between border-b border-slate-100 pb-1.5">
                       <div>
                         <div className="font-semibold text-[#13221C]">Design System Sprint</div>
-                        <div className="font-ledger text-[9px] text-slate-500">SAC 998391 · 1 × ₹25,000</div>
+                        <div className="font-body text-[9px] text-slate-500">SAC 998391 · 1 × ₹25,000</div>
                       </div>
-                      <div className="font-ledger font-semibold">₹25,000.00</div>
+                      <div className="font-body font-semibold">₹25,000.00</div>
                     </div>
                   </div>
 
@@ -216,10 +216,10 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                         <QrCode className="h-6 w-6 text-[#13221C]" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-ledger text-[8.5px] font-semibold uppercase text-[#0B3B2E]">
+                        <div className="font-body text-[8.5px] font-semibold uppercase text-[#0B3B2E]">
                           UPI Ready
                         </div>
-                        <div className="truncate font-ledger text-[8px] text-slate-500">
+                        <div className="truncate font-body text-[8px] text-slate-500">
                           arjun@okaxis
                         </div>
                       </div>
@@ -228,21 +228,21 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                     <div className="col-span-7 space-y-1 text-[10px]">
                       <div className="flex justify-between text-slate-500">
                         <span>Subtotal</span>
-                        <span className="font-ledger text-slate-800">₹1,15,000.00</span>
+                        <span className="font-body text-slate-800">₹1,15,000.00</span>
                       </div>
                       <div className="flex justify-between text-slate-500">
                         <span>IGST (18%)</span>
-                        <span className="font-ledger text-slate-800">₹20,700.00</span>
+                        <span className="font-body text-slate-800">₹20,700.00</span>
                       </div>
                       <div className="flex justify-between text-[#0F4C3A] font-medium">
                         <span>Less: TDS 194J</span>
-                        <span className="font-ledger">-₹11,500.00</span>
+                        <span className="font-body">-₹11,500.00</span>
                       </div>
                       <div className="flex justify-between rounded-md bg-[#0B3B2E] px-2.5 py-1.5 text-white mt-1.5">
                         <span className="text-[9px] uppercase tracking-wider font-semibold text-[#D6ECE1]">
                           Net Payable
                         </span>
-                        <span className="font-ledger text-xs font-bold">₹1,24,200.00</span>
+                        <span className="font-body text-xs font-display font-bold">₹1,24,200.00</span>
                       </div>
                     </div>
                   </div>
@@ -263,10 +263,10 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
       <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
           <div className="max-w-2xl">
-            <div className="font-ledger text-[11px] font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
+            <div className="font-body text-[11px] font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
               What ZyroBill Does for You
             </div>
-            <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#13221C]">
+            <h2 className="font-display text-3xl sm:text-4xl font-medium text-[#13221C]">
               Simple invoicing, no jargon required.
             </h2>
           </div>
@@ -281,7 +281,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
               <ClipboardList className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
+              <h3 className="mt-5 font-display text-2xl font-medium text-[#13221C]">
                 Smart Invoices
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
@@ -295,7 +295,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
               <CreditCard className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
+              <h3 className="mt-5 font-display text-2xl font-medium text-[#13221C]">
                 Partial Payments
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
@@ -309,7 +309,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
               <Mail className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
+              <h3 className="mt-5 font-display text-2xl font-medium text-[#13221C]">
                 One-Click CA Export
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
@@ -323,7 +323,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="mt-5 font-editorial text-2xl font-medium text-[#13221C]">
+              <h3 className="mt-5 font-display text-2xl font-medium text-[#13221C]">
                 Simple Leads CRM
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
@@ -338,10 +338,10 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
       <section className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
           <div className="max-w-2xl">
-            <div className="font-ledger text-[11px] font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
+            <div className="font-body text-[11px] font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
               How It Works
             </div>
-            <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#13221C]">
+            <h2 className="font-display text-3xl sm:text-4xl font-medium text-[#13221C]">
               Three steps to getting paid.
             </h2>
           </div>
@@ -353,7 +353,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="surface-card rounded-2xl p-7 text-center">
             <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-[#0F4C3A] text-white mx-auto mb-4">
-              <span className="font-ledger font-bold">1</span>
+              <span className="font-display font-bold">1</span>
             </div>
             <h3 className="font-semibold text-lg text-[#13221C] mb-2">Add client &amp; work</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
@@ -362,7 +362,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
           </div>
           <div className="surface-card rounded-2xl p-7 text-center">
             <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-[#0F4C3A] text-white mx-auto mb-4">
-              <span className="font-ledger font-bold">2</span>
+              <span className="font-display font-bold">2</span>
             </div>
             <h3 className="font-semibold text-lg text-[#13221C] mb-2">Track payments &amp; taxes</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
@@ -371,7 +371,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
           </div>
           <div className="surface-card rounded-2xl p-7 text-center">
             <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-[#0F4C3A] text-white mx-auto mb-4">
-              <span className="font-ledger font-bold">3</span>
+              <span className="font-display font-bold">3</span>
             </div>
             <h3 className="font-semibold text-lg text-[#13221C] mb-2">Share PDF or export for CA</h3>
             <p className="text-sm text-slate-600 leading-relaxed">
@@ -386,10 +386,10 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
         <div className="surface-card rounded-3xl p-6 sm:p-10 lg:p-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-5 space-y-5">
-              <div className="font-ledger text-[11px] font-semibold uppercase tracking-widest text-[#0B3B2E]">
+              <div className="font-body text-[11px] font-semibold uppercase tracking-widest text-[#0B3B2E]">
                 Live Tax Logic Preview
               </div>
-              <h2 className="font-editorial text-3xl sm:text-[2.25rem] font-medium leading-tight text-[#13221C]">
+              <h2 className="font-display text-3xl sm:text-[2.25rem] font-medium leading-tight text-[#13221C]">
                 Toggle Domestic vs Export and watch the ledger adapt.
               </h2>
               <p className="text-sm leading-relaxed text-slate-600">
@@ -438,15 +438,15 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-4">
                   <div>
-                    <div className="font-ledger text-[10.5px] text-slate-500">
+                    <div className="font-body text-[10.5px] text-slate-500">
                       Supply Route
                     </div>
-                    <div className="mt-0.5 text-sm font-bold text-[#13221C]">
+                    <div className="mt-0.5 text-sm font-display font-bold text-[#13221C]">
                       {activePreview.routeTag}
                     </div>
                   </div>
                   <span
-                    className={`rounded-full px-3 py-1 font-ledger text-[10.5px] font-semibold border ${
+                    className={`rounded-full px-3 py-1 font-body text-[10.5px] font-semibold border ${
                       previewMode === 'export'
                         ? 'bg-[#E6F2EC] text-[#0F4C3A] border-[#0F4C3A]/25'
                         : 'bg-[#CFE5DA] text-[#0B3B2E] border-[#0F4C3A]/20'
@@ -459,7 +459,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                 <div className="mt-4 divide-y divide-slate-200/70 text-sm">
                   <div className="flex items-center justify-between py-2.5">
                     <span className="text-slate-600">Taxable Subtotal</span>
-                    <span className="font-ledger font-semibold text-[#13221C]">
+                    <span className="font-body font-semibold text-[#13221C]">
                       {formatCurrency(activePreview.subtotal, activePreview.currency)}
                     </span>
                   </div>
@@ -468,7 +468,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                       <span className={previewMode === 'export' ? 'text-[#0F4C3A] font-medium' : 'text-[#0B3B2E] font-medium'}>
                         {line.label}
                       </span>
-                      <span className="font-ledger font-semibold text-[#13221C]">
+                      <span className="font-body font-semibold text-[#13221C]">
                         {formatCurrency(line.amount, activePreview.currency)}
                       </span>
                     </div>
@@ -476,7 +476,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                   {activePreview.tds > 0 && (
                     <div className="flex items-center justify-between py-2.5">
                       <span className="text-[#0F4C3A] font-medium">Less: TDS @ 10% (u/s 194J)</span>
-                      <span className="font-ledger font-semibold text-[#0F4C3A]">
+                      <span className="font-body font-semibold text-[#0F4C3A]">
                         -{formatCurrency(activePreview.tds, activePreview.currency)}
                       </span>
                     </div>
@@ -485,12 +485,12 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
 
                 <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl bg-[#0B3B2E] px-5 py-4 text-white">
                   <div>
-                    <div className="font-ledger text-[9.5px] uppercase tracking-widest text-[#D6ECE1]">
+                    <div className="font-body text-[9.5px] uppercase tracking-widest text-[#D6ECE1]">
                       Net Payable Amount
                     </div>
                     <div className="mt-0.5 text-[11px] text-slate-400">{activePreview.words}</div>
                   </div>
-                  <div className="font-ledger text-2xl font-bold tracking-tight">
+                  <div className="font-body text-2xl font-display font-bold tracking-tight">
                     {formatCurrency(previewNet, activePreview.currency)}
                   </div>
                 </div>
@@ -504,11 +504,11 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
       <section className="mx-auto max-w-[1400px] px-4 pb-20 sm:px-6 lg:px-8">
         <div className="obsidian-panel rounded-3xl px-6 py-12 sm:px-12 sm:py-14 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
           <div className="max-w-2xl space-y-3">
-            <div className="inline-flex items-center gap-1.5 font-ledger text-[10.5px] uppercase tracking-widest text-[#D6ECE1]">
+            <div className="inline-flex items-center gap-1.5 font-body text-[10.5px] uppercase tracking-widest text-[#D6ECE1]">
               <ShieldCheck className="h-3.5 w-3.5" />
               Free Forever Core · Pro Coming Soon
             </div>
-            <h2 className="font-editorial text-3xl sm:text-4xl font-medium leading-tight">
+            <h2 className="font-display text-3xl sm:text-4xl font-medium leading-tight">
               Need CA CSV exports, saved client directories, and watermark-free PDFs?
             </h2>
             <p className="text-sm text-[#D6ECE1] leading-relaxed">

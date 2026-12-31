@@ -27,7 +27,7 @@ export function ProFeatureModal({ feature, onClose, onViewPlans }: ProFeatureMod
               <Crown className="h-5 w-5" />
             </span>
             <div>
-              <h2 id="pro-feature-title" className="font-editorial text-xl font-semibold text-[#13221C]">
+              <h2 id="pro-feature-title" className="font-display text-xl font-semibold text-[#13221C]">
                 ZyroBill Pro feature
               </h2>
               <p className="mt-1 text-sm font-semibold text-[#0F4C3A]">{feature}</p>

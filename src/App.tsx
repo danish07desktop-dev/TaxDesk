@@ -1430,10 +1430,10 @@ export function App() {
         || Boolean(pendingImport.guest?.rateInputsChanged);
       return (
         <section className="surface-card rounded-2xl border border-[#0F4C3A]/20 bg-white p-6 sm:p-8">
-          <p className="font-ledger text-xs font-semibold uppercase tracking-wider text-[#0F4C3A]">
+          <p className="font-body text-xs font-semibold uppercase tracking-wider text-[#0F4C3A]">
             Workspace import
           </p>
-          <h2 className="mt-2 font-editorial text-2xl font-medium text-[#13221C]">
+          <h2 className="mt-2 font-display text-2xl font-medium text-[#13221C]">
             Bring your existing work into this account?
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">

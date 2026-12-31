@@ -164,11 +164,11 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, require
     <section className="readable-dense-ui no-print mx-auto max-w-[1400px] px-4 py-10 sm:px-6 lg:px-8 lg:py-12 animate-page-enter space-y-8">
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0F4C3A]/20 bg-[#CFE5DA] px-3 py-1 font-ledger text-[10.5px] font-semibold uppercase tracking-wider text-[#0B3B2E] mb-2.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#0F4C3A]/20 bg-[#CFE5DA] px-3 py-1 font-body text-[10.5px] font-semibold uppercase tracking-wider text-[#0B3B2E] mb-2.5">
             <Plus className="h-3.5 w-3.5" />
             Lead Management
           </div>
-          <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#13221C]">
+          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[#13221C]">
             Freelance Lead CRM
           </h1>
           <p className="mt-2 text-sm text-slate-600 leading-relaxed">
@@ -241,7 +241,7 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, require
                       {lead.client_name || 'Unnamed Client'}
                     </h3>
                     <span
-                      className={`rounded-full border px-2.5 py-0.5 font-ledger text-[9px] font-semibold ${STAGE_COLORS[lead.stage]}`}
+                      className={`rounded-full border px-2.5 py-0.5 font-body text-[9px] font-semibold ${STAGE_COLORS[lead.stage]}`}
                     >
                       {lead.stage}
                     </span>
@@ -267,7 +267,7 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, require
                         Follow-up: {lead.follow_up_date}
                       </span>
                     )}
-                    <span className="flex items-center gap-1 font-ledger tabular-nums">
+                    <span className="flex items-center gap-1 font-body tabular-nums">
                       {formatCurrency(lead.estimated_value, 'INR', 0)}
                     </span>
                   </div>

@@ -41,17 +41,17 @@ export function UpgradeModal({
           className="pill-interactive absolute right-4 top-4 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-[#13221C]"
           aria-label="Close upgrade dialog"
         >
-          <span className="text-sm font-semibold">x</span>
+          <span className="text-sm font-body font-semibold">x</span>
         </button>
 
         <div className="mb-6 animate-fade-up">
-          <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
+          <div className="font-body text-xs font-medium uppercase tracking-widest text-[#0B3B2E]">
             Upgrade to Pro
           </div>
-          <h2 id="upgrade-modal-title" className="mt-2 font-editorial text-3xl font-medium text-[#13221C]">
+          <h2 id="upgrade-modal-title" className="mt-2 font-display text-3xl font-bold tracking-tight text-[#13221C]">
             Pay via UPI &amp; Activate Pro
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          <p className="mt-2 text-sm leading-relaxed font-normal text-slate-600">
             Complete your UPI payment and send us proof to activate Pro manually within 2-4 hours.
           </p>
         </div>
@@ -67,7 +67,7 @@ export function UpgradeModal({
                     type="button"
                     onClick={() => setBillingPeriod(period)}
                     aria-pressed={billingPeriod === period}
-                    className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                    className={`flex-1 py-2 rounded-lg text-sm font-display font-semibold transition-colors ${
                       billingPeriod === period
                         ? 'bg-[#0F4C3A] text-white shadow-sm'
                         : 'text-slate-600 hover:bg-slate-100'
@@ -78,14 +78,14 @@ export function UpgradeModal({
                 ))}
               </div>
               <div className="flex items-baseline gap-x-2">
-                <span className="font-ledger text-3xl font-bold text-[#13221C]">{price}</span>
+                <span className="font-display text-3xl font-bold text-[#13221C]">{price}</span>
                 <span className="text-sm text-slate-500">/{periodLabel}</span>
               </div>
               <div className="mt-3 rounded-lg border border-[#F4F7F6] bg-[#E6F2EC] p-3">
                 <div className="flex items-start gap-2">
                   <Timer className="h-4 w-4 mt-0.5 shrink-0 text-[#0B3B2E]" />
                   <p className="text-sm text-[#0B3B2E] leading-relaxed">
-                    <strong>Exact amount required:</strong> {price} ({periodLabel}). Static UPI QR
+                    <span className="font-body font-medium">Exact amount required:</span> {price} ({periodLabel}). Static UPI QR
                     apps cannot enforce a minimum in-app — please pay exactly {price} so we can match
                     your payment manually.
                   </p>
@@ -94,7 +94,7 @@ export function UpgradeModal({
             </div>
 
             <div className="border border-[#C8D6CE] rounded-2xl p-4">
-              <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
+              <div className="font-body text-xs font-medium uppercase tracking-widest text-[#0B3B2E]">
                 UPI Payment Details
               </div>
               <div className="mt-4 flex items-center gap-2 rounded-lg border border-[#C8D6CE] bg-white p-3">
@@ -122,10 +122,10 @@ export function UpgradeModal({
             </div>
 
             <div className="border border-[#C8D6CE] rounded-2xl p-4">
-              <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
+              <div className="font-body text-xs font-medium uppercase tracking-widest text-[#0B3B2E]">
                 How to activate
               </div>
-              <ol className="list-decimal list-inside space-y-2 text-sm text-slate-600 mt-2">
+              <ol className="list-decimal list-inside space-y-2 text-sm font-normal text-slate-600 mt-2">
                 <li>Scan the QR code above using any UPI app.</li>
                 <li>Take a screenshot showing the UTR/Transaction ID.</li>
                 <li>Email it with your registered ZyroBill email to <strong>zyrobillsupport@gmail.com</strong>.</li>
@@ -148,7 +148,7 @@ export function UpgradeModal({
                   window.location.href = `mailto:zyrobillsupport@gmail.com?subject=${subject}&body=${body}`;
                 }}
                 disabled={loading || !userEmail}
-                className={`btn-press inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F4C3A] px-5 py-3 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${
+                className={`btn-press inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F4C3A] px-5 py-3 text-base font-display font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${
                   loading ? 'opacity-80' : 'hover:bg-[#093327]'
                 }`}
               >
@@ -165,7 +165,7 @@ export function UpgradeModal({
                     setTimeout(() => setCopied(false), 2000);
                   });
                 }}
-                className={`btn-press inline-flex items-center gap-2 rounded-full border border-[#C8D6CE] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-[#F4F7F6] disabled:opacity-60 ${copied ? 'bg-[#E6F2EC] text-[#0F4C3A] border-[#0F4C3A]' : ''}`}
+                className={`btn-press inline-flex items-center gap-2 rounded-full border border-[#C8D6CE] bg-white px-4 py-2.5 text-sm font-display font-semibold text-slate-700 hover:bg-[#F4F7F6] disabled:opacity-60 ${copied ? 'bg-[#E6F2EC] text-[#0F4C3A] border-[#0F4C3A]' : ''}`}
               >
                 {copied ? (
                   <span className="flex items-center gap-2">
