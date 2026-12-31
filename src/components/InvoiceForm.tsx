@@ -15,6 +15,7 @@ import {
   User,
   Wallet,
 } from 'lucide-react';
+import { SelectMenu } from './ui/SelectMenu';
 import {
   COMMON_SAC_CODES,
   CURRENCIES,
@@ -47,7 +48,6 @@ export function InvoiceForm({
   onNotify,
   onStateOrCountryChange,
 }: InvoiceFormProps) {
-  const [openSacRowId, setOpenSacRowId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const toggleSection = (key: string) => {
@@ -289,19 +289,19 @@ export function InvoiceForm({
               </div>
               <div>
                 <label htmlFor="sender-state" className="td-label">Your State / UT</label>
-                <select
-                  id="sender-state"
+                <SelectMenu
+                  items={INDIAN_STATES.map((s) => ({
+                    value: s.name,
+                    label: s.name,
+                    code: s.code,
+                    description: s.type,
+                  }))}
                   value={invoice.sender.state}
-                  onChange={(e) => updateSender('state', e.target.value)}
-                  className="td-input"
-                >
-                  <option value="">Select state...</option>
-                  {INDIAN_STATES.map((s) => (
-                    <option key={s.code} value={s.name}>
-                      {s.name} ({s.code})
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => updateSender('state', v)}
+                  showCode
+                  badgePosition="right"
+                  popoverWidth="320px"
+                />
               </div>
               <div>
                 <label htmlFor="sender-email" className="td-label">Email</label>
@@ -327,18 +327,21 @@ export function InvoiceForm({
               </div>
               <div>
                 <label htmlFor="invoice-currency" className="td-label">Currency</label>
-                <select
-                  id="invoice-currency"
+                <SelectMenu
+                  items={Object.values(CURRENCIES).map((c) => ({
+                    value: c.code,
+                    label: c.name,
+                    code: c.code,
+                    description: `${c.symbol} • ${c.majorUnit}`,
+                    badge: c.symbol,
+                  }))}
                   value={invoice.meta.currency}
-                  onChange={(e) => updateMeta('currency', e.target.value as CurrencyCode)}
-                  className="td-input"
-                >
-                  {Object.values(CURRENCIES).map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.code} ({c.symbol}) — {c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => updateMeta('currency', v as CurrencyCode)}
+                  showCode
+                  badgePosition="left"
+                  popoverWidth="340px"
+                  searchable
+                />
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="sender-address" className="td-label">Address</label>
@@ -461,19 +464,19 @@ export function InvoiceForm({
               <>
                 <div>
                   <label htmlFor="client-state" className="td-label">Client State / UT</label>
-                  <select
-                    id="client-state"
+                  <SelectMenu
+                    items={INDIAN_STATES.map((s) => ({
+                      value: s.name,
+                      label: s.name,
+                      code: s.code,
+                      description: s.type,
+                    }))}
                     value={invoice.client.state}
-                    onChange={(e) => updateClient('state', e.target.value)}
-                    className="td-input"
-                  >
-                    <option value="">Select state...</option>
-                    {INDIAN_STATES.map((s) => (
-                      <option key={s.code} value={s.name}>
-                        {s.name} ({s.code})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => updateClient('state', v)}
+                    showCode
+                    badgePosition="right"
+                    popoverWidth="320px"
+                  />
                 </div>
                 <div>
                   <label htmlFor="client-gstin" className="td-label">Client GSTIN (Optional)</label>
@@ -683,7 +686,6 @@ export function InvoiceForm({
           <div className="border-t border-[#C8D6CE] p-4 space-y-3">
             {invoice.items.map((item, idx) => {
               const calc = totals.lineItems[idx];
-              const isSacOpen = openSacRowId === item.id;
 
               return (
                 <div
@@ -727,47 +729,30 @@ export function InvoiceForm({
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-end">
-                    <div className="col-span-2 sm:col-span-4 relative">
-                      <label htmlFor={`item-sac-${item.id}`} className="td-label">HSN / SAC</label>
-                      <div className="flex">
-                        <input
-                          id={`item-sac-${item.id}`}
-                          type="text"
-                          value={item.hsnSac}
-                          onChange={(e) => updateLineItem(item.id, 'hsnSac', e.target.value)}
-                          placeholder="998314"
-                          className="td-input td-input-mono rounded-r-none border-r-0 bg-white"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setOpenSacRowId(isSacOpen ? null : item.id)}
-                          className="flex items-center justify-center rounded-r-[0.55rem] border border-slate-900/[0.13] bg-white px-2 text-slate-600 hover:bg-slate-50 cursor-pointer"
-                          title="Pick common SAC code"
-                          aria-label="Toggle SAC suggestions"
-                        >
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      {isSacOpen && (
-                        <div className="absolute left-0 right-0 z-30 mt-1 max-h-52 overflow-y-auto custom-scrollbar rounded-xl border border-[#C8D6CE] bg-white shadow-2xl py-1 animate-fade-in">
-                          {COMMON_SAC_CODES.map((sac) => (
-                            <button
-                              key={sac.code}
-                              type="button"
-                              onClick={() => {
-                                updateLineItem(item.id, 'hsnSac', sac.code);
-                                updateLineItem(item.id, 'gstRate', sac.defaultGst);
-                                setOpenSacRowId(null);
-                              }}
-                              className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-[#CFE5DA] cursor-pointer"
-                            >
-                              <span className="font-body font-semibold text-[#0B3B2E]">{sac.code}</span>
-                              <span className="truncate text-slate-600 flex-1">{sac.label}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                  <div className="col-span-2 sm:col-span-4 relative">
+                    <label htmlFor={`item-sac-${item.id}`} className="td-label">HSN / SAC</label>
+                    <SelectMenu
+                      items={COMMON_SAC_CODES.map((sac) => ({
+                        value: sac.code,
+                        label: sac.label,
+                        code: sac.code,
+                        description: `GST ${sac.defaultGst}%`,
+                      }))}
+                      value={item.hsnSac}
+                      onChange={(v) => {
+                        updateLineItem(item.id, 'hsnSac', v);
+                        const sac = COMMON_SAC_CODES.find((s) => s.code === v);
+                        if (sac) {
+                          updateLineItem(item.id, 'gstRate', sac.defaultGst);
+                        }
+                      }}
+                      showCode
+                      badgePosition="right"
+                      popoverWidth="380px"
+                      searchable
+                      allowCustom
+                    />
+                  </div>
 
                     <div className="col-span-1 sm:col-span-2">
                       <label htmlFor={`item-qty-${item.id}`} className="td-label">Qty / Hrs</label>
@@ -804,18 +789,19 @@ export function InvoiceForm({
                           0% LUT
                         </div>
                       ) : (
-                        <select
-                          id={`item-gst-${item.id}`}
-                          value={item.gstRate}
-                          onChange={(e) => updateLineItem(item.id, 'gstRate', Number(e.target.value) as GstRate)}
-                          className="td-input td-input-mono font-finance-medium tabular-nums bg-white"
-                        >
-                          {GST_RATES.map((rate) => (
-                            <option key={rate} value={rate}>
-                              {rate}% GST
-                            </option>
-                          ))}
-                        </select>
+                        <SelectMenu
+                          items={GST_RATES.map((rate) => ({
+                            value: String(rate),
+                            label: rate === 0 ? '0% (Nil)' : `${rate}%`,
+                            code: `${rate}%`,
+                            description: rate === 0 ? 'Exempt/Nil-rated' : `Goods and Services Tax at ${rate}%`,
+                          }))}
+                          value={String(item.gstRate)}
+                          onChange={(v) => updateLineItem(item.id, 'gstRate', Number(v) as GstRate)}
+                          showCode
+                          badgePosition="right"
+                          popoverWidth="220px"
+                        />
                       )}
                     </div>
                   </div>

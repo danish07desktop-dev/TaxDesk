@@ -79,6 +79,13 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
   USD: { code: 'USD', symbol: '$', name: 'US Dollar', majorUnit: 'Dollars', minorUnit: 'Cents' },
   EUR: { code: 'EUR', symbol: '€', name: 'Euro', majorUnit: 'Euros', minorUnit: 'Cents' },
   GBP: { code: 'GBP', symbol: '£', name: 'British Pound', majorUnit: 'Pounds', minorUnit: 'Pence' },
+  AED: { code: 'AED', symbol: 'د.إ', name: 'UAE Dirham', majorUnit: 'Dirhams', minorUnit: 'Fils' },
+  SGD: { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar', majorUnit: 'Dollars', minorUnit: 'Cents' },
+  CAD: { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar', majorUnit: 'Dollars', minorUnit: 'Cents' },
+  AUD: { code: 'AUD', symbol: 'A$', name: 'Australian Dollar', majorUnit: 'Dollars', minorUnit: 'Cents' },
+  JPY: { code: 'JPY', symbol: '¥', name: 'Japanese Yen', majorUnit: 'Yen', minorUnit: 'Sen' },
+  CHF: { code: 'CHF', symbol: 'CHF', name: 'Swiss Franc', majorUnit: 'Francs', minorUnit: 'Rappen' },
+  SAR: { code: 'SAR', symbol: 'ر.س', name: 'Saudi Riyal', majorUnit: 'Riyals', minorUnit: 'Halalas' },
 };
 
 export interface TdsPreset {
