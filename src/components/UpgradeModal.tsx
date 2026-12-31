@@ -78,15 +78,15 @@ export function UpgradeModal({
                 ))}
               </div>
               <div className="flex items-baseline gap-x-2">
-                <span className="font-display text-3xl font-bold text-[#13221C]">{price}</span>
+                <span className="font-finance-semibold text-3xl font-semibold text-[#13221C]">{price}</span>
                 <span className="text-sm text-slate-500">/{periodLabel}</span>
               </div>
               <div className="mt-3 rounded-lg border border-[#F4F7F6] bg-[#E6F2EC] p-3">
                 <div className="flex items-start gap-2">
                   <Timer className="h-4 w-4 mt-0.5 shrink-0 text-[#0B3B2E]" />
                   <p className="text-sm text-[#0B3B2E] leading-relaxed">
-                    <span className="font-body font-medium">Exact amount required:</span> {price} ({periodLabel}). Static UPI QR
-                    apps cannot enforce a minimum in-app — please pay exactly {price} so we can match
+                    <span className="font-body font-medium">Exact amount required:</span> <span className="font-finance-medium">{price}</span> ({periodLabel}). Static UPI QR
+                    apps cannot enforce a minimum in-app — please pay exactly <span className="font-finance-medium">{price}</span> so we can match
                     your payment manually.
                   </p>
                 </div>

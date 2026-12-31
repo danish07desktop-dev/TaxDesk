@@ -267,7 +267,7 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, require
                         Follow-up: {lead.follow_up_date}
                       </span>
                     )}
-                    <span className="flex items-center gap-1 font-body tabular-nums">
+                    <span className="flex items-center gap-1 font-finance-medium tabular-nums">
                       {formatCurrency(lead.estimated_value, 'INR', 0)}
                     </span>
                   </div>
@@ -392,7 +392,7 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, require
               step="0.01"
               value={String(form.estimated_value)}
               onChange={(e) => handleFormChange('estimated_value', Number(e.target.value) || 0)}
-              className="td-input td-input-mono"
+              className="td-input td-input-mono font-finance-medium"
             />
           </div>
           <div className="sm:col-span-2 lg:col-span-3">

@@ -163,7 +163,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
               <div className="sm:col-span-5 grid grid-cols-2 divide-x divide-y divide-slate-300 font-body text-[9.5px]">
                 <div className="p-2.5">
                   <div className="text-[8px] uppercase text-slate-500 font-body font-semibold">Invoice No.</div>
-                  <div className="mt-0.5 font-display font-bold text-[#0B3B2E] tabular-nums">{meta.invoiceNumber || 'TXD-2026-001'}</div>
+                  <div className="mt-0.5 font-tech tabular-nums text-[#0B3B2E]">{meta.invoiceNumber || 'TXD-2026-001'}</div>
                 </div>
                 <div className="p-2.5">
                   <div className="text-[8px] uppercase text-slate-500 font-body font-semibold">Invoice Date</div>
@@ -261,16 +261,16 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
                     <td className="py-2 px-2 border-r border-slate-300 text-center font-body text-[9.5px] align-top">
                       {item.hsnSac || '—'}
                     </td>
-                    <td className="py-2 px-2 border-r border-slate-300 text-right font-body align-top">
+                    <td className="py-2 px-2 border-r border-slate-300 text-right font-finance-medium tabular-nums align-top">
                       {formatIndianNumber(item.quantity, Number.isInteger(item.quantity) ? 0 : 2)}
                     </td>
-                    <td className="py-2 px-2 border-r border-slate-300 text-right font-body align-top">
+                    <td className="py-2 px-2 border-r border-slate-300 text-right font-finance-medium tabular-nums align-top">
                       {formatNumber(item.rate)}
                     </td>
-                    <td className="py-2 px-2 border-r border-slate-300 text-right font-body align-top">
+                    <td className="py-2 px-2 border-r border-slate-300 text-right font-finance-medium tabular-nums align-top">
                       {item.effectiveGstRate}%
                     </td>
-                    <td className="py-2 px-2.5 text-right font-body font-semibold align-top">
+                    <td className="py-2 px-2.5 text-right font-finance-semibold tabular-nums align-top">
                       {formatNumber(item.taxableAmount)}
                     </td>
                   </tr>
@@ -311,14 +311,14 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
                       {totals.slabBreakdown.map((slab) => (
                         <tr key={slab.rate}>
                           <td className="py-1 px-1.5 border-r border-slate-200 font-semibold tabular-nums">{slab.rate}%</td>
-                          <td className="py-1 px-1.5 border-r border-slate-200 text-right tabular-nums">{formatIndianNumber(slab.taxableAmount)}</td>
+                          <td className="py-1 px-1.5 border-r border-slate-200 text-right font-finance-medium tabular-nums">{formatIndianNumber(slab.taxableAmount)}</td>
                           {totals.taxMode === 'intra' ? (
                             <>
-                              <td className="py-1 px-1.5 border-r border-slate-200 text-right tabular-nums">{formatIndianNumber(slab.cgstAmount)}</td>
-                              <td className="py-1 px-1.5 text-right tabular-nums">{formatIndianNumber(slab.sgstAmount)}</td>
+                              <td className="py-1 px-1.5 border-r border-slate-200 text-right font-finance-medium tabular-nums">{formatIndianNumber(slab.cgstAmount)}</td>
+                              <td className="py-1 px-1.5 text-right font-finance-medium tabular-nums">{formatIndianNumber(slab.sgstAmount)}</td>
                             </>
                           ) : (
-                            <td className="py-1 px-1.5 text-right tabular-nums">{formatIndianNumber(slab.igstAmount)}</td>
+                            <td className="py-1 px-1.5 text-right font-finance-medium tabular-nums">{formatIndianNumber(slab.igstAmount)}</td>
                           )}
                         </tr>
                       ))}
@@ -330,43 +330,43 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
               <div className="sm:col-span-5 divide-y divide-slate-300 text-[10px]">
                 <div className="flex justify-between px-3 py-1.5">
                   <span className="text-slate-600">Taxable Subtotal</span>
-                  <span className="font-body font-semibold">{formatCurrency(totals.subtotal, currency)}</span>
+                  <span className="font-finance-medium tabular-nums">{formatCurrency(totals.subtotal, currency)}</span>
                 </div>
                 {totals.taxMode === 'intra' ? (
                   <>
                     <div className="flex justify-between px-3 py-1.5">
                       <span className="text-slate-600">Add: CGST</span>
-                      <span className="font-body">{formatCurrency(totals.totalCgst, currency)}</span>
+                      <span className="font-finance-medium tabular-nums">{formatCurrency(totals.totalCgst, currency)}</span>
                     </div>
                     <div className="flex justify-between px-3 py-1.5">
                       <span className="text-slate-600">Add: SGST</span>
-                      <span className="font-body">{formatCurrency(totals.totalSgst, currency)}</span>
+                      <span className="font-finance-medium tabular-nums">{formatCurrency(totals.totalSgst, currency)}</span>
                     </div>
                   </>
                 ) : totals.taxMode === 'inter' ? (
                   <div className="flex justify-between px-3 py-1.5">
                     <span className="text-slate-600">Add: IGST</span>
-                    <span className="font-body">{formatCurrency(totals.totalIgst, currency)}</span>
+                    <span className="font-finance-medium tabular-nums">{formatCurrency(totals.totalIgst, currency)}</span>
                   </div>
                 ) : (
                   <div className="flex justify-between px-3 py-1.5">
                     <span className="text-[#0F4C3A]">Export LUT (0%)</span>
-                    <span className="font-body text-[#0F4C3A]">{formatCurrency(0, currency)}</span>
+                    <span className="font-finance-medium tabular-nums text-[#0F4C3A]">{formatCurrency(0, currency)}</span>
                   </div>
                 )}
                 <div className="flex justify-between px-3 py-1.5 bg-slate-50 font-semibold">
                   <span>Total Invoice Value</span>
-                  <span className="font-body">{formatCurrency(totals.invoiceTotal, currency)}</span>
+                  <span className="font-finance-semibold tabular-nums">{formatCurrency(totals.invoiceTotal, currency)}</span>
                 </div>
                 {invoice.tds.enabled && totals.tdsAmount > 0 && (
                   <div className="flex justify-between px-3 py-1.5 text-[#0F4C3A] font-medium">
                     <span>Less: TDS {totals.tdsRate}% ({tdsSectionLabel})</span>
-                    <span className="font-body">-{formatCurrency(totals.tdsAmount, currency)}</span>
+                    <span className="font-finance-medium tabular-nums text-[#0F4C3A]">-{formatCurrency(totals.tdsAmount, currency)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center px-3 py-2.5 bg-[#0F4C3A] text-white">
                   <span className="font-body text-[9px] uppercase tracking-wider font-semibold">Net Payable</span>
-                  <span className="font-body text-sm font-display font-bold">{formatCurrency(totals.netPayable, currency)}</span>
+                  <span className="font-finance-semibold tabular-nums text-sm text-[#0F4C3A]">{formatCurrency(totals.netPayable, currency)}</span>
                 </div>
                 </div>
               </div>
@@ -375,19 +375,19 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
             <div className="grid grid-cols-1 sm:grid-cols-12 border-t border-[#13221C] divide-y sm:divide-y-0 sm:divide-x divide-[#13221C] mt-4">
               <div className="sm:col-span-4 p-3">
                 <div className="text-[8px] uppercase text-slate-500 font-body font-semibold">Due Date</div>
-                <div className="mt-0.5 font-body text-sm font-display font-bold tabular-nums text-[#13221C]">
+                <div className="mt-0.5 font-finance-medium tabular-nums text-sm text-[#13221C]">
                   {formatDisplayDate(meta.dueDate) || '—'}
                 </div>
               </div>
               <div className="sm:border-l sm:border-slate-300 sm:pl-4 sm:col-span-4 p-3">
                 <div className="text-[8px] uppercase text-slate-500 font-body font-semibold">Advance Received</div>
-                <div className="mt-0.5 font-body text-sm font-display font-bold tabular-nums text-[#13221C]">
+                <div className="mt-0.5 font-finance-medium tabular-nums text-sm text-[#13221C]">
                   {formatCurrency(invoice.advanceReceived || 0, currency)}
                 </div>
               </div>
               <div className="sm:border-l sm:border-slate-300 sm:pl-4 sm:col-span-4 p-3">
                 <div className="text-[8px] uppercase text-slate-500 font-body font-semibold">Balance Due</div>
-                <div className="mt-0.5 font-body text-sm font-display font-bold tabular-nums text-[#0F4C3A]">
+                <div className="mt-0.5 font-finance-semibold tabular-nums text-sm text-[#0F4C3A]">
                   {formatCurrency(totals.balanceDue, currency)}
                 </div>
               </div>
@@ -506,12 +506,12 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
               <div className="font-body text-[9px] uppercase tracking-wider text-slate-400">Due Date</div>
               <div className="mt-1 font-body font-medium">{formatDisplayDate(meta.dueDate)}</div>
             </div>
-            <div className="sm:text-right">
-              <div className="font-body text-[9px] uppercase tracking-wider text-slate-400">Amount Due</div>
-              <div className="mt-1 font-body text-base font-display font-bold text-[#0B3B2E]">
-                {formatCurrency(totals.netPayable, currency)}
+              <div className="sm:text-right">
+                <div className="font-body text-[9px] uppercase tracking-wider text-slate-400">Amount Due</div>
+                <div className="mt-1 font-finance-semibold tabular-nums text-base text-[#0B3B2E]">
+                  {formatCurrency(totals.netPayable, currency)}
+                </div>
               </div>
-            </div>
           </div>
 
           {/* Export Banner */}
@@ -543,16 +543,16 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
                       GST {item.effectiveGstRate}%
                     </div>
                   </td>
-                  <td className="py-3.5 text-center font-body text-[10px] text-slate-500 align-top">
+                  <td className="py-3.5 text-center font-tech tabular-nums text-[10px] text-slate-500 align-top">
                     {item.hsnSac || '—'}
                   </td>
-                  <td className="py-3.5 text-right font-body text-slate-600 align-top">
+                  <td className="py-3.5 text-right font-finance-medium tabular-nums text-slate-600 align-top">
                     {formatIndianNumber(item.quantity, Number.isInteger(item.quantity) ? 0 : 2)}
                   </td>
-                  <td className="py-3.5 text-right font-body text-slate-600 align-top">
+                  <td className="py-3.5 text-right font-finance-medium tabular-nums text-slate-600 align-top">
                     {formatIndianNumber(item.rate)}
                   </td>
-                  <td className="py-3.5 text-right font-body font-semibold text-[#13221C] align-top">
+                  <td className="py-3.5 text-right font-finance-semibold tabular-nums text-[#13221C] align-top">
                     {formatIndianNumber(item.taxableAmount)}
                   </td>
                 </tr>
@@ -590,45 +590,45 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
             <div className="sm:col-span-5 space-y-2 text-[11.5px]">
               <div className="flex justify-between text-slate-600">
                 <span>Subtotal</span>
-                <span className="font-body font-medium text-[#13221C]">{formatCurrency(totals.subtotal, currency)}</span>
+                <span className="font-finance-medium tabular-nums text-[#13221C]">{formatCurrency(totals.subtotal, currency)}</span>
               </div>
               {totals.taxMode === 'intra' ? (
                 <>
                   <div className="flex justify-between text-slate-500">
                     <span>CGST</span>
-                    <span className="font-body">{formatCurrency(totals.totalCgst, currency)}</span>
+                    <span className="font-finance-medium tabular-nums">{formatCurrency(totals.totalCgst, currency)}</span>
                   </div>
                   <div className="flex justify-between text-slate-500">
                     <span>SGST</span>
-                    <span className="font-body">{formatCurrency(totals.totalSgst, currency)}</span>
+                    <span className="font-finance-medium tabular-nums">{formatCurrency(totals.totalSgst, currency)}</span>
                   </div>
                 </>
               ) : totals.taxMode === 'inter' ? (
                 <div className="flex justify-between text-slate-500">
                   <span>IGST</span>
-                  <span className="font-body">{formatCurrency(totals.totalIgst, currency)}</span>
+                  <span className="font-finance-medium tabular-nums">{formatCurrency(totals.totalIgst, currency)}</span>
                 </div>
               ) : (
                 <div className="flex justify-between text-[#0F4C3A]">
                   <span>Export LUT (0%)</span>
-                  <span className="font-body">{formatCurrency(0, currency)}</span>
+                  <span className="font-finance-medium tabular-nums text-[#0F4C3A]">{formatCurrency(0, currency)}</span>
                 </div>
               )}
               <div className="flex justify-between border-t border-slate-200 pt-2 font-semibold">
                 <span>Invoice Total</span>
-                <span className="font-body">{formatCurrency(totals.invoiceTotal, currency)}</span>
+                <span className="font-finance-semibold tabular-nums">{formatCurrency(totals.invoiceTotal, currency)}</span>
               </div>
               {invoice.tds.enabled && totals.tdsAmount > 0 && (
                 <div className="flex justify-between text-[#0F4C3A] font-medium">
                   <span>Less: TDS {totals.tdsRate}% ({tdsSectionLabel})</span>
-                  <span className="font-body">-{formatCurrency(totals.tdsAmount, currency)}</span>
+                  <span className="font-finance-medium tabular-nums text-[#0F4C3A]">-{formatCurrency(totals.tdsAmount, currency)}</span>
                 </div>
               )}
               <div className="flex justify-between items-baseline border-t-2 border-[#13221C] pt-3 mt-2">
                 <span className="font-body text-[10px] uppercase tracking-wider font-semibold text-slate-600">
                   Net Payable
                 </span>
-                <span className="font-body text-xl font-display font-bold text-[#0B3B2E]">
+                <span className="font-finance-semibold tabular-nums text-xl text-[#0B3B2E]">
                   {formatCurrency(totals.netPayable, currency)}
                 </span>
               </div>
@@ -640,19 +640,19 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-12 gap-4 border-t border-slate-200 pt-4">
           <div className="sm:col-span-4">
             <div className="text-[8px] uppercase text-slate-500 font-body font-semibold">Due Date</div>
-            <div className="mt-0.5 font-body text-sm font-display font-bold tabular-nums text-[#13221C]">
+            <div className="mt-0.5 font-finance-medium tabular-nums text-sm text-[#13221C]">
               {formatDisplayDate(meta.dueDate) || '—'}
             </div>
           </div>
           <div className="sm:border-l sm:border-slate-200 sm:pl-4 sm:col-span-4">
             <div className="text-[8px] uppercase text-slate-500 font-body font-semibold">Advance Received</div>
-            <div className="mt-0.5 font-body text-sm font-display font-bold tabular-nums text-[#13221C]">
+            <div className="mt-0.5 font-finance-medium tabular-nums text-sm text-[#13221C]">
               {formatCurrency(invoice.advanceReceived || 0, currency)}
             </div>
           </div>
           <div className="sm:border-l sm:border-slate-200 sm:pl-4 sm:col-span-4">
             <div className="text-[8px] uppercase text-slate-500 font-body font-semibold">Balance Due</div>
-            <div className="mt-0.5 font-body text-sm font-display font-bold tabular-nums text-[#0F4C3A]">
+            <div className="mt-0.5 font-finance-semibold tabular-nums text-sm text-[#0F4C3A]">
               {formatCurrency(totals.balanceDue, currency)}
             </div>
           </div>
@@ -713,12 +713,12 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
               <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 font-body text-[9.5px] font-medium text-[#13221C]">
                 {sender.gstin && (
                   <span>
-                    <strong className="text-slate-500 font-body">GSTIN:</strong> <span className="tabular-nums">{sender.gstin}</span>
+                    <strong className="text-slate-500 font-body">GSTIN:</strong> <span className="font-tech tabular-nums">{sender.gstin}</span>
                   </span>
                 )}
                 {sender.pan && (
                   <span>
-                    <strong className="text-slate-500 font-body">PAN:</strong> <span className="tabular-nums">{sender.pan}</span>
+                    <strong className="text-slate-500 font-body">PAN:</strong> <span className="font-tech tabular-nums">{sender.pan}</span>
                   </span>
                 )}
                 {sender.state && (
@@ -742,7 +742,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
                 {totals.taxMode === 'export' ? 'Export Invoice' : 'Tax Invoice'}
               </div>
             </div>
-            <div className="mt-2 font-body text-base font-display font-bold text-[#0B3B2E] tracking-tight">
+            <div className="mt-2 font-tech tabular-nums text-base text-[#0B3B2E] tracking-tight">
               #{meta.invoiceNumber || 'TXD-2026-001'}
             </div>
 
@@ -785,18 +785,18 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
               </p>
             )}
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-body text-[9.5px] text-slate-700">
-              {client.gstin && (
+{client.gstin && (
+                  <span>
+                    <strong className="font-body text-slate-500">
+                      {client.country === 'Outside India' ? 'Tax ID:' : 'GSTIN:'}
+                    </strong>{' '}
+                    <span className="font-tech tabular-nums">{client.gstin}</span>
+                  </span>
+                )}
                 <span>
-                  <strong className="font-body text-slate-500">
-                    {client.country === 'Outside India' ? 'Tax ID:' : 'GSTIN:'}
-                  </strong>{' '}
-                  <span className="tabular-nums">{client.gstin}</span>
+                  <strong className="font-body text-slate-500">Country:</strong>{' '}
+                  {client.country === 'Outside India' ? client.countryName || 'Outside India' : 'India'}
                 </span>
-              )}
-              <span>
-                <strong className="font-body text-slate-500">Country:</strong>{' '}
-                {client.country === 'Outside India' ? client.countryName || 'Outside India' : 'India'}
-              </span>
             </div>
           </div>
 
@@ -871,19 +871,19 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
                       <span className="italic text-slate-400">Service description...</span>
                     )}
                   </td>
-                  <td className="py-2.5 px-2 text-center font-body text-[10px] text-slate-600 align-top">
+                  <td className="py-2.5 px-2 text-center font-tech tabular-nums text-[10px] text-slate-600 align-top">
                     {item.hsnSac || '—'}
                   </td>
-                  <td className="py-2.5 px-2 text-right font-body text-slate-700 align-top">
+                  <td className="py-2.5 px-2 text-right font-finance-medium tabular-nums text-slate-700 align-top">
                     {formatIndianNumber(item.quantity, Number.isInteger(item.quantity) ? 0 : 2)}
                   </td>
-                  <td className="py-2.5 px-2 text-right font-body text-slate-700 align-top">
+                  <td className="py-2.5 px-2 text-right font-finance-medium tabular-nums text-slate-700 align-top">
                     {formatIndianNumber(item.rate)}
                   </td>
-                  <td className="py-2.5 px-2 text-right font-body text-slate-600 align-top">
+                  <td className="py-2.5 px-2 text-right font-finance-medium tabular-nums text-slate-600 align-top">
                     {item.effectiveGstRate}%
                   </td>
-                  <td className="py-2.5 pl-2 pr-3 text-right font-body font-semibold text-[#13221C] align-top">
+                  <td className="py-2.5 pl-2 pr-3 text-right font-finance-semibold tabular-nums text-[#13221C] align-top">
                     {formatIndianNumber(item.taxableAmount)}
                   </td>
                 </tr>
@@ -952,7 +952,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
               <div className="divide-y divide-slate-100 text-[10.5px]">
                 <div className="flex items-center justify-between px-3 py-2">
                   <span className="text-slate-600 font-medium">Subtotal (Taxable)</span>
-                  <span className="font-body font-semibold text-[#13221C]">
+                  <span className="font-finance-medium tabular-nums text-[#13221C]">
                     {formatCurrency(totals.subtotal, currency)}
                   </span>
                 </div>
@@ -975,14 +975,14 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
                 ) : totals.taxMode === 'inter' ? (
                   <div className="flex items-center justify-between px-3 py-1.5 bg-slate-50/50 print:bg-white">
                     <span className="text-slate-600">IGST</span>
-                    <span className="font-body text-slate-800">
+                    <span className="font-finance-medium tabular-nums text-slate-800">
                       {formatCurrency(totals.totalIgst, currency)}
                     </span>
                   </div>
                 ) : (
                   <div className="flex items-center justify-between px-3 py-1.5 bg-[#E6F2EC]/60 print:bg-white">
                     <span className="text-[#0F4C3A]">GST (Export LUT 0%)</span>
-                    <span className="font-body text-[#0F4C3A]">
+                    <span className="font-finance-medium tabular-nums text-[#0F4C3A]">
                       {formatCurrency(0, currency)}
                     </span>
                   </div>
@@ -990,7 +990,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
 
                 <div className="flex items-center justify-between px-3 py-2 bg-slate-50 print:bg-white border-t border-slate-200">
                   <span className="font-semibold text-[#13221C]">Total Invoice Value</span>
-                  <span className="font-display font-bold text-[#13221C]">
+                  <span className="font-finance-semibold tabular-nums text-[#13221C]">
                     {formatCurrency(totals.invoiceTotal, currency)}
                   </span>
                 </div>
@@ -1005,7 +1005,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
                         ({tdsSectionLabel} on taxable value)
                       </span>
                     </div>
-                    <span className="font-body font-semibold text-[#0F4C3A]">
+                    <span className="font-finance-medium tabular-nums text-[#0F4C3A]">
                       -{formatCurrency(totals.tdsAmount, currency)}
                     </span>
                   </div>
@@ -1023,7 +1023,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
                       : 'Inclusive of taxes'}
                   </div>
                 </div>
-                <div className="font-body text-[1.08rem] font-display font-bold tracking-tight text-white">
+                <div className="font-finance-semibold tabular-nums text-[1.08rem] text-white">
                   {formatCurrency(totals.netPayable, currency)}
                 </div>
               </div>
@@ -1037,19 +1037,19 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
               <div className="divide-y divide-slate-100 p-3 text-[9.5px]">
                 <div className="flex justify-between py-1">
                   <span className="text-slate-600">Due Date</span>
-                  <span className="font-body text-sm font-display font-bold tabular-nums text-[#13221C]">
+                  <span className="font-finance-medium tabular-nums text-sm text-[#13221C]">
                     {formatDisplayDate(meta.dueDate) || '—'}
                   </span>
                 </div>
                 <div className="flex justify-between py-1">
                   <span className="text-slate-600">Advance Received</span>
-                  <span className="font-body text-sm font-display font-bold tabular-nums text-[#13221C]">
+                  <span className="font-finance-medium tabular-nums text-sm text-[#13221C]">
                     {formatCurrency(invoice.advanceReceived || 0, currency)}
                   </span>
                 </div>
                 <div className="flex justify-between py-1 bg-[#0F4C3A]/10">
                   <span className="text-slate-600 font-medium">Balance Due</span>
-                  <span className="font-body text-sm font-display font-bold tabular-nums text-[#0F4C3A]">
+                  <span className="font-finance-medium tabular-nums text-sm text-[#0F4C3A]">
                     {formatCurrency(totals.balanceDue, currency)}
                   </span>
                 </div>
@@ -1083,20 +1083,20 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
                       .map((slab) => (
                         <tr key={slab.rate}>
                           <td className="py-1 px-2 font-semibold text-[#13221C] tabular-nums">{slab.rate}%</td>
-                          <td className="py-1 px-2 text-right text-slate-700 tabular-nums">
+                          <td className="py-1 px-2 text-right font-finance-medium tabular-nums text-slate-700">
                             {formatNumber(slab.taxableAmount)}
                           </td>
                           {totals.taxMode === 'intra' ? (
                             <>
-                              <td className="py-1 px-1.5 text-right text-slate-600 tabular-nums">
+                              <td className="py-1 px-1.5 text-right font-finance-medium tabular-nums text-slate-600">
                                 {formatNumber(slab.cgstAmount)}
                               </td>
-                              <td className="py-1 px-2 text-right text-slate-600 tabular-nums">
+                              <td className="py-1 px-2 text-right font-finance-medium tabular-nums text-slate-600">
                                 {formatNumber(slab.sgstAmount)}
                               </td>
                             </>
                           ) : (
-                            <td className="py-1 px-2 text-right text-slate-600 tabular-nums">
+                            <td className="py-1 px-2 text-right font-finance-medium tabular-nums text-slate-600">
                               {formatNumber(slab.igstAmount)}
                             </td>
                           )}

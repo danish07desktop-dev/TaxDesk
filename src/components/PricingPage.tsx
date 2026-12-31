@@ -119,7 +119,7 @@ export function PricingPage({
                   </p>
 
                   <div className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className={`font-display text-4xl font-bold sm:text-5xl ${
+                    <span className={`font-finance-medium text-4xl font-medium sm:text-5xl ${
                       isActive ? 'text-white' : 'text-[#13221C]'
                     }`}>
                       {plan.price}
@@ -130,7 +130,7 @@ export function PricingPage({
                   </div>
                   {plan.yearlyPrice && (
                     <div className="mt-3 flex items-baseline gap-x-2 gap-y-1">
-                      <span className={`font-display text-2xl font-bold sm:text-3xl ${
+                      <span className={`font-finance-medium text-2xl font-medium sm:text-3xl ${
                         isActive ? 'text-white' : 'text-[#13221C]'
                       }`}>
                         {plan.yearlyPrice}

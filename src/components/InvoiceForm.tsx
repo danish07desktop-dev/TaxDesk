@@ -778,7 +778,7 @@ export function InvoiceForm({
                         step="any"
                         value={item.quantity}
                         onChange={(e) => updateLineItem(item.id, 'quantity', e.target.value)}
-                        className="td-input td-input-mono bg-white"
+                        className="td-input td-input-mono font-finance-medium tabular-nums bg-white"
                       />
                     </div>
 
@@ -793,7 +793,7 @@ export function InvoiceForm({
                         step="any"
                         value={item.rate}
                         onChange={(e) => updateLineItem(item.id, 'rate', e.target.value)}
-                        className="td-input td-input-mono bg-white"
+                        className="td-input td-input-mono font-finance-medium tabular-nums bg-white"
                       />
                     </div>
 
@@ -808,7 +808,7 @@ export function InvoiceForm({
                           id={`item-gst-${item.id}`}
                           value={item.gstRate}
                           onChange={(e) => updateLineItem(item.id, 'gstRate', Number(e.target.value) as GstRate)}
-                          className="td-input td-input-mono bg-white"
+                          className="td-input td-input-mono font-finance-medium tabular-nums bg-white"
                         >
                           {GST_RATES.map((rate) => (
                             <option key={rate} value={rate}>
@@ -820,14 +820,14 @@ export function InvoiceForm({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between border-t border-slate-200/70 pt-2 text-[11px] text-slate-500">
+                    <div className="flex items-center justify-between border-t border-slate-200/70 pt-2 text-[11px] text-slate-500">
                     <span>
                       Taxable:{' '}
-                      <strong className="font-body text-[#13221C]">
+                      <span className="font-finance-medium tabular-nums text-[#13221C]">
                         {formatCurrency(calc?.taxableAmount || 0, invoice.meta.currency)}
-                      </strong>
+                      </span>
                     </span>
-                    <span className="font-body font-semibold text-[#0B3B2E]">
+                    <span className="font-finance-medium tabular-nums text-[#0B3B2E]">
                       {formatCurrency(calc?.totalAmount || 0, invoice.meta.currency)}
                     </span>
                   </div>
@@ -950,10 +950,10 @@ export function InvoiceForm({
                           updatedAt: new Date().toISOString(),
                         }));
                       }}
-                      className="td-input td-input-mono w-20 py-2 bg-white"
+                      className="td-input td-input-mono font-finance-medium tabular-nums w-20 py-2 bg-white"
                     />
                   </div>
-                  <span className="font-display font-bold text-[#0B3B2E]">
+                  <span className="font-finance-medium tabular-nums text-[#0B3B2E]">
                     -{formatCurrency(totals.tdsAmount, invoice.meta.currency)}
                   </span>
                 </div>
