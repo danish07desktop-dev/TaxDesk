@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CheckCircle2, Globe2 } from 'lucide-react';
 import { getStateCode } from '../data/indiaTaxData';
 import type { InvoiceData, InvoiceStatus, InvoiceTemplate, InvoiceTotals } from '../types/invoice';
@@ -62,6 +63,35 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
 
   const netPayableWords = amountToIndianWords(totals.netPayable, currency);
 
+  // Preview zoom controls for on-screen readability (print is unaffected)
+  const [previewScale, setPreviewScale] = useState<'fit' | '100' | '115'>('100');
+  const scaleValue = previewScale === 'fit' ? 1.25 : previewScale === '115' ? 1.15 : 1;
+  const wrapperWidthPx = previewScale === 'fit' ? '100%' : `${Math.round(794 * scaleValue)}px`;
+
+  const zoomButtonModes = ['fit', '100', '115'] as const;
+
+  const zoomButtons = (
+    <div className="flex items-center gap-1 mb-3 text-xs">
+      {zoomButtonModes.map((mode) => {
+        const active = previewScale === mode;
+        return (
+          <button
+            key={mode}
+            type="button"
+            onClick={() => setPreviewScale(mode)}
+            className={`px-2 py-0.5 rounded text-xs border ${
+              active
+                ? 'bg-[#0F4C3A] text-white border-[#0F4C3A]'
+                : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+            }`}
+          >
+            {mode === 'fit' ? 'Fit' : mode === '100' ? '100%' : '115%'}
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const supplyModeLabel =
     totals.taxMode === 'export'
       ? 'Export · 0% GST (LUT)'
@@ -74,10 +104,17 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
   // ========================
   if (template === 'ca-sheet') {
     return (
-      <article
-        id="invoice-print-area"
-        className="a4-paper mx-auto p-6 sm:p-7 text-[#13221C] text-[10.5px]"
-        aria-label="Live A4 Invoice Preview — CA Tax Sheet"
+      <div className="relative w-full">
+        {zoomButtons}
+          <article
+            id="invoice-print-area"
+            className="a4-paper mx-auto p-6 sm:p-7 text-[#13221C] text-[10.5px]"
+            style={{
+              transform: `scale(${scaleValue})`,
+              transformOrigin: 'top left',
+              width: wrapperWidthPx,
+            }}
+            aria-label="Live A4 Invoice Preview — CA Tax Sheet"
       >
         <div className="space-y-0">
           {/* Outer boxed title */}
@@ -395,18 +432,26 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
           <span>Computer-generated GST invoice</span>
         </div>
       </article>
-    );
-  }
+    </div>
+  );
+}
 
   // ==========================
   // TEMPLATE 2: MINIMAL STUDIO
   // ==========================
   if (template === 'minimal') {
     return (
-      <article
-        id="invoice-print-area"
-        className="a4-paper mx-auto p-7 sm:p-10 text-[#13221C]"
-        aria-label="Live A4 Invoice Preview — Minimal Studio"
+      <div className="relative w-full">
+        {zoomButtons}
+          <article
+            id="invoice-print-area"
+            className="a4-paper mx-auto p-7 sm:p-10 text-[#13221C]"
+            aria-label="Live A4 Invoice Preview — Minimal Studio"
+            style={{
+              transform: `scale(${scaleValue})`,
+              transformOrigin: 'top left',
+              width: wrapperWidthPx,
+            }}
       >
         <div className="space-y-7">
           {/* Clean Header */}
@@ -618,17 +663,25 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
           {showWatermark && <span className="font-ledger">Made with ZyroBill</span>}
         </div>
       </article>
-    );
-  }
+    </div>
+  );
+}
 
   // ===========================
   // TEMPLATE 1: CLASSIC LEDGER
   // ===========================
   return (
-    <article
-      id="invoice-print-area"
-      className="a4-paper mx-auto p-6 sm:p-8 text-[#13221C]"
-      aria-label="Live A4 Invoice Preview — Classic Ledger"
+    <div className="relative w-full">
+      {zoomButtons}
+          <article
+            id="invoice-print-area"
+            className="a4-paper mx-auto p-6 sm:p-8 text-[#13221C]"
+            aria-label="Live A4 Invoice Preview — Classic Ledger"
+            style={{
+              transform: `scale(${scaleValue})`,
+              transformOrigin: 'top left',
+              width: wrapperWidthPx,
+            }}
     >
       {/* Top Body */}
       <div className="space-y-5">
@@ -1073,7 +1126,8 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
           </div>
           <div className="text-[9px] text-slate-400">Authorized Signatory</div>
         </div>
-      </div>
-    </article>
+        </div>
+      </article>
+    </div>
   );
 }
