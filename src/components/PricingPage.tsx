@@ -96,9 +96,7 @@ export function PricingPage({
                 tabIndex={0}
                 className={`relative flex flex-col justify-between gap-6 rounded-3xl border p-6 sm:p-8 ${
                   isActive
-                    ? plan.name === 'Free'
-                      ? 'bg-[#E6F2EC] border-[#0F4C3A]/30 shadow-lg'
-                      : 'card-pop-featured obsidian-panel border-[#CFE5DA]/40 text-white shadow-2xl ring-1 ring-[#CFE5DA]/20'
+                    ? 'card-pop-featured obsidian-panel border-[#CFE5DA]/40 text-white shadow-2xl ring-1 ring-[#CFE5DA]/20'
                     : 'surface-card text-[#13221C] border-[#C8D6CE]'
                 }`}
               >
@@ -110,62 +108,34 @@ export function PricingPage({
 
                 <div>
                   <div className={`font-ledger text-xs font-semibold uppercase tracking-widest ${
-                    isActive && plan.name === 'Free'
-                      ? 'text-[#0F4C3A]'
-                      : isActive
-                        ? 'text-[#D6ECE1]'
-                        : 'text-slate-500'
+                    isActive ? 'text-[#D6ECE1]' : 'text-slate-500'
                   }`}>
                     {plan.name}
                   </div>
                   <p className={`mt-2 min-h-12 text-sm leading-relaxed ${
-                    isActive && plan.name === 'Free'
-                      ? 'text-[#13221C]'
-                      : isActive
-                        ? 'text-[#D6ECE1]'
-                        : 'text-slate-600'
+                    isActive ? 'text-[#D6ECE1]' : 'text-slate-600'
                   }`}>
                     {plan.description}
                   </p>
 
                   <div className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span className={`font-ledger text-4xl font-bold sm:text-5xl ${
-                      isActive && plan.name === 'Free'
-                        ? 'text-[#0F4C3A]'
-                        : isActive
-                          ? 'text-white'
-                          : 'text-[#13221C]'
+                      isActive ? 'text-white' : 'text-[#13221C]'
                     }`}>
                       {plan.price}
                     </span>
-                    <span className={`text-sm ${
-                      isActive && plan.name === 'Free'
-                        ? 'text-[#0F4C3A]'
-                        : isActive
-                          ? 'text-[#D6ECE1]'
-                          : 'text-slate-500'
-                    }`}>
+                    <span className={`text-sm ${isActive ? 'text-[#D6ECE1]' : 'text-slate-500'}`}>
                       {plan.period}
                     </span>
                   </div>
                   {plan.yearlyPrice && (
                     <div className="mt-3 flex items-baseline gap-x-2 gap-y-1">
                       <span className={`font-ledger text-2xl font-bold sm:text-3xl ${
-                        isActive && plan.name === 'Free'
-                          ? 'text-[#0F4C3A]'
-                          : isActive
-                            ? 'text-white'
-                            : 'text-[#13221C]'
+                        isActive ? 'text-white' : 'text-[#13221C]'
                       }`}>
                         {plan.yearlyPrice}
                       </span>
-                      <span className={`text-sm ${
-                        isActive && plan.name === 'Free'
-                          ? 'text-[#0F4C3A]'
-                          : isActive
-                            ? 'text-[#D6ECE1]'
-                            : 'text-slate-500'
-                      }`}>
+                      <span className={`text-sm ${isActive ? 'text-[#D6ECE1]' : 'text-slate-500'}`}>
                         {plan.yearlyPeriod}
                       </span>
                     </div>
@@ -180,18 +150,10 @@ export function PricingPage({
                         <li key={feature} className="flex items-start gap-3">
                           <Check
                             className={`mt-0.5 h-5 w-5 shrink-0 ${
-                              isActive && plan.name === 'Free'
-                                ? 'text-[#0F4C3A]'
-                                : isActive
-                                  ? 'text-[#D6ECE1]'
-                                  : 'text-[#0B3B2E]'
+                              isActive ? 'text-[#D6ECE1]' : 'text-[#0B3B2E]'
                             }`}
                           />
-                          <span className={`${isActive && plan.name === 'Free'
-                            ? 'text-[#13221C]'
-                            : isActive
-                              ? 'text-[#D6ECE1]'
-                              : 'text-slate-700'}`}>
+                          <span className={isActive ? 'text-[#D6ECE1]' : 'text-slate-700'}>
                             {feature}
                           </span>
                         </li>
@@ -220,17 +182,13 @@ export function PricingPage({
                   type="button"
                   onClick={plan.free ? () => onNavigate('/invoices') : handleUpgrade}
                   className={`btn-press inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-base font-semibold ${
-                    isActive && plan.name === 'Free'
+                    isActive
                       ? 'border border-[#0F4C3A]/20 bg-white text-[#0F4C3A] hover:bg-[#E6F2EC]'
-                      : isActive
-                        ? 'border border-[#0F4C3A]/20 bg-white text-[#0F4C3A] hover:bg-[#E6F2EC]'
-                        : 'bg-[#0F4C3A] text-white hover:bg-[#093327]'
+                      : 'bg-[#0F4C3A] text-white hover:bg-[#093327]'
                   }`}
                 >
                   {plan.action}
-                  <ArrowRight
-                    className={`h-4 w-4 ${isActive && plan.name === 'Free' ? 'text-[#0F4C3A]' : 'text-white'}`}
-                  />
+                  <ArrowRight className={`h-4 w-4 ${isActive ? 'text-white' : 'text-white'}`} />
                 </button>
               </article>
             );
