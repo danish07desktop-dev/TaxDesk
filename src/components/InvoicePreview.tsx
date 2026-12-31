@@ -29,7 +29,7 @@ const STATUS_STAMP: Record<InvoiceStatus, { label: string; className: string } |
 export function InvoicePreview({ invoice, totals, templateOverride, isProActive }: InvoicePreviewProps) {
   const { sender, client, meta } = invoice;
   const template: InvoiceTemplate = templateOverride || invoice.template || 'classic';
-  const showWatermark = invoice.showTaxDeskBranding !== false && !isProActive;
+  const showWatermark = (invoice.showZyroBillBranding ?? invoice.showTaxDeskBranding ?? true) !== false && !isProActive;
   const status: InvoiceStatus = getEffectiveInvoiceStatus(invoice, totals.netPayable);
   const stamp = STATUS_STAMP[status];
   const currency = meta.currency;

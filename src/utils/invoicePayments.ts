@@ -66,9 +66,7 @@ export function normalizeInvoicePaymentFields(invoice: InvoiceData): InvoiceData
     advanceReceived,
     dueDate,
     recurring: normalizeRecurringConfig(invoice.recurring),
-    showTaxDeskBranding: typeof invoice.showTaxDeskBranding === 'boolean'
-      ? invoice.showTaxDeskBranding
-      : true,
+    showZyroBillBranding: invoice.showZyroBillBranding ?? invoice.showTaxDeskBranding ?? true,
     reminderCount,
     ...(lastRemindedAt ? { lastRemindedAt } : {}),
     ...(paidAt ? { paidAt } : {}),

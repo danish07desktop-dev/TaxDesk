@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Copy, Mail, Timer } from 'lucide-react';
+import { Mail, Timer } from 'lucide-react';
 
 interface UpgradeModalProps {
   onClose: () => void;
@@ -20,14 +20,6 @@ export function UpgradeModal({
 
   const price = billingPeriod === 'monthly' ? '₹199' : '₹1,999';
   const periodLabel = billingPeriod === 'monthly' ? 'month' : 'year';
-
-  const upiPayload = `upi://pay?pa=YOUR_UPI_ID@upi&pn=ZyroBill&am=${billingPeriod === 'monthly' ? 199 : 1999}&cu=INR`;
-
-  const handleCopyUpi = () => {
-    navigator.clipboard.writeText(upiPayload).then(() => {
-      // Copy success handled visually
-    });
-  };
 
   return (
     <div
@@ -100,17 +92,6 @@ export function UpgradeModal({
                   (event.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%230F4C3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M9 9h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M12 17H9v-6h6v6z"/></svg>'
                 }}
               />
-            <span className="flex-1 text-sm font-mono text-slate-600 truncate">
-              YOUR_UPI_ID@upi
-            </span>
-            <button
-              type="button"
-              onClick={handleCopyUpi}
-              className="p-2 rounded-lg text-slate-400 hover:bg-[#E6F2EC] hover:text-[#0F4C3A]"
-              title="Copy UPI ID"
-            >
-              <Copy className="h-4 w-4" />
-            </button>
           </div>
           <div className="mt-3 rounded-lg border border-[#CFE5DA] bg-[#E6F2EC] p-3">
             <div className="flex items-start gap-2">
@@ -127,7 +108,7 @@ export function UpgradeModal({
             How to activate
           </div>
           <ol className="list-decimal list-inside space-y-2 text-sm text-slate-600">
-            <li>Pay via any UPI app using the ID above.</li>
+            <li>Scan the QR code above using any UPI app.</li>
             <li>Take a screenshot showing the UTR/Transaction ID.</li>
             <li>Email it with your registered ZyroBill email to <strong>zyrobillsupport@gmail.com</strong>.</li>
           </ol>

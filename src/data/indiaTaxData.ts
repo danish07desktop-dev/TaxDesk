@@ -199,7 +199,7 @@ export function createSampleInvoice(): InvoiceData {
       nextRunDate: '',
       autoIncrementNumber: true,
     },
-    showTaxDeskBranding: true,
+    showZyroBillBranding: true,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -269,7 +269,7 @@ export function createBlankInvoice(preserveSender?: InvoiceData['sender'], nextI
       nextRunDate: '',
       autoIncrementNumber: true,
     },
-    showTaxDeskBranding: true,
+    showZyroBillBranding: true,
     updatedAt: new Date().toISOString(),
   };
 }

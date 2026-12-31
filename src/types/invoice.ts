@@ -101,7 +101,8 @@ export interface InvoiceData {
   items: LineItem[];
   tds: TdsConfig;
   recurring: RecurringConfig;
-  showTaxDeskBranding: boolean;
+  showZyroBillBranding: boolean;
+  showTaxDeskBranding?: boolean;
   updatedAt: string;
 }
 
