@@ -95,7 +95,7 @@ export function UpgradeModal({
             <img
                 src="/upi-qr.jpeg"
                 alt="UPI QR"
-                className="h-5 w-5 object-cover rounded"
+                className="h-40 w-40 object-contain rounded bg-white border border-[#C8D6CE] p-2"
                 onError={(event) => {
                   (event.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%230F4C3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M9 9h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M12 17H9v-6h6v6z"/></svg>'
                 }}
