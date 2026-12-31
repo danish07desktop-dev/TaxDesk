@@ -78,6 +78,16 @@ export function UpgradeModal({
             <span className="font-ledger text-3xl font-bold text-[#13221C]">{price}</span>
             <span className="text-sm text-slate-500">/{periodLabel}</span>
           </div>
+          <div className="mt-3 rounded-lg border border-[#F4F7F6] bg-[#E6F2EC] p-3">
+            <div className="flex items-start gap-2">
+              <Timer className="h-4 w-4 mt-0.5 shrink-0 text-[#0B3B2E]" />
+              <p className="text-sm text-[#0B3B2E] leading-relaxed">
+                <strong>Exact amount required:</strong> {price} ({periodLabel}). Static UPI QR
+                apps cannot enforce a minimum in-app — please pay exactly {price} so we can match
+                your payment manually.
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="mb-6 space-y-3">
@@ -135,11 +145,12 @@ export function UpgradeModal({
           onClick={(e) => {
             e.preventDefault();
             if (!userEmail) return;
+            const planLabel = billingPeriod === 'monthly' ? 'Monthly ₹199' : 'Yearly ₹1,999';
             const subject = encodeURIComponent(
-              `ZyroBill Pro Upgrade Proof - ${billingPeriod === 'monthly' ? 'Monthly ₹199' : 'Yearly ₹1,999'}`
+              `ZyroBill Pro Upgrade Proof - ${planLabel}`
             );
             const body = encodeURIComponent(
-              `Hello ZyroBill team,\n\nI have completed the UPI payment for the ${billingPeriod === 'monthly' ? 'Monthly' : 'Yearly'} Pro plan.\n\nRegistered email: ${userEmail}\nPlan: ${billingPeriod === 'monthly' ? 'Monthly ₹199' : 'Yearly ₹1,999'}\nBilling cycle: ${billingPeriod}\n\nPlease find the screenshot with UTR/Transaction ID attached.\n\nThank you.`
+              `Hello ZyroBill team,\n\nI have completed the UPI payment for the ZyroBill Pro plan.\n\nRegistered email: ${userEmail}\nPlan: Pro (${billingPeriod === 'monthly' ? 'Monthly' : 'Yearly'})\nExact amount paid: ${price}\nBilling cycle: ${billingPeriod}\n\nPlease find the screenshot with UTR/Transaction ID attached.\n\nThank you.`
             );
             window.location.href = `mailto:zyrobillsupport@gmail.com?subject=${subject}&body=${body}`;
           }}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowRight, Check, Crown, Lock } from 'lucide-react';
 import type { AppRoute } from '../types/invoice';
 
@@ -49,6 +50,8 @@ export function PricingPage({
   onOpenUpgrade,
   isProActive,
 }: PricingPageProps) {
+  const [hoveredPlan, setHoveredPlan] = useState<'free' | 'pro' | null>(null);
+
   const handleUpgrade = () => {
     if (isProActive) {
       onNavigate('/invoices');
@@ -56,6 +59,9 @@ export function PricingPage({
     }
     onOpenUpgrade();
   };
+
+  const isFreeActive = hoveredPlan === 'free';
+  const isProActiveCard = hoveredPlan === 'pro' || hoveredPlan === null;
 
   return (
     <div className="no-print animate-page-enter">
@@ -77,44 +83,91 @@ export function PricingPage({
       <section className="mx-auto max-w-[800px] px-4 pb-16 pt-10 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {PLANS.map((plan) => {
-            const highlighted = Boolean(plan.popular);
+            const isActive = plan.name === 'Free' ? isFreeActive : isProActiveCard;
+            const isPopular = plan.popular && isProActiveCard;
+
             return (
               <article
                 key={plan.name}
+                onMouseEnter={() => setHoveredPlan(plan.name === 'Free' ? 'free' : 'pro')}
+                onMouseLeave={() => setHoveredPlan(null)}
+                onFocus={() => setHoveredPlan(plan.name === 'Free' ? 'free' : 'pro')}
+                onBlur={() => setHoveredPlan(null)}
+                tabIndex={0}
                 className={`relative flex flex-col justify-between gap-6 rounded-3xl border p-6 sm:p-8 ${
-                  highlighted
-                    ? 'card-pop-featured obsidian-panel border-[#CFE5DA]/40 text-white shadow-2xl ring-1 ring-[#CFE5DA]/20'
-                    : 'surface-card text-[#13221C]'
+                  isActive
+                    ? plan.name === 'Free'
+                      ? 'bg-[#E6F2EC] border-[#0F4C3A]/30 shadow-lg'
+                      : 'card-pop-featured obsidian-panel border-[#CFE5DA]/40 text-white shadow-2xl ring-1 ring-[#CFE5DA]/20'
+                    : 'surface-card text-[#13221C] border-[#C8D6CE]'
                 }`}
               >
-                {highlighted && (
+                {isPopular && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#CFE5DA] px-4 py-1 font-ledger text-xs font-bold uppercase tracking-wider text-[#0B3B2E] shadow-lg">
                     Most Popular
                   </div>
                 )}
 
                 <div>
-                  <div className={`font-ledger text-xs font-semibold uppercase tracking-widest ${highlighted ? 'text-[#D6ECE1]' : 'text-slate-500'}`}>
+                  <div className={`font-ledger text-xs font-semibold uppercase tracking-widest ${
+                    isActive && plan.name === 'Free'
+                      ? 'text-[#0F4C3A]'
+                      : isActive
+                        ? 'text-[#D6ECE1]'
+                        : 'text-slate-500'
+                  }`}>
                     {plan.name}
                   </div>
-                  <p className={`mt-2 min-h-12 text-sm leading-relaxed ${highlighted ? 'text-[#D6ECE1]' : 'text-slate-600'}`}>
+                  <p className={`mt-2 min-h-12 text-sm leading-relaxed ${
+                    isActive && plan.name === 'Free'
+                      ? 'text-[#13221C]'
+                      : isActive
+                        ? 'text-[#D6ECE1]'
+                        : 'text-slate-600'
+                  }`}>
                     {plan.description}
                   </p>
 
                   <div className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className={`font-ledger text-4xl font-bold sm:text-5xl ${highlighted ? 'text-white' : 'text-[#13221C]'}`}>
+                    <span className={`font-ledger text-4xl font-bold sm:text-5xl ${
+                      isActive && plan.name === 'Free'
+                        ? 'text-[#0F4C3A]'
+                        : isActive
+                          ? 'text-white'
+                          : 'text-[#13221C]'
+                    }`}>
                       {plan.price}
                     </span>
-                    <span className={`text-sm ${highlighted ? 'text-[#D6ECE1]' : 'text-slate-500'}`}>
+                    <span className={`text-sm ${
+                      isActive && plan.name === 'Free'
+                        ? 'text-[#0F4C3A]'
+                        : isActive
+                          ? 'text-[#D6ECE1]'
+                          : 'text-slate-500'
+                    }`}>
                       {plan.period}
                     </span>
                   </div>
                   {plan.yearlyPrice && (
                     <div className="mt-3 flex items-baseline gap-x-2 gap-y-1">
-                      <span className="font-ledger text-2xl font-bold sm:text-3xl text-[#13221C]">
+                      <span className={`font-ledger text-2xl font-bold sm:text-3xl ${
+                        isActive && plan.name === 'Free'
+                          ? 'text-[#0F4C3A]'
+                          : isActive
+                            ? 'text-white'
+                            : 'text-[#13221C]'
+                      }`}>
                         {plan.yearlyPrice}
                       </span>
-                      <span className="text-sm text-slate-500">{plan.yearlyPeriod}</span>
+                      <span className={`text-sm ${
+                        isActive && plan.name === 'Free'
+                          ? 'text-[#0F4C3A]'
+                          : isActive
+                            ? 'text-[#D6ECE1]'
+                            : 'text-slate-500'
+                      }`}>
+                        {plan.yearlyPeriod}
+                      </span>
                     </div>
                   )}
 
@@ -126,9 +179,19 @@ export function PricingPage({
                       {plan.features.map((feature) => (
                         <li key={feature} className="flex items-start gap-3">
                           <Check
-                            className={`mt-0.5 h-5 w-5 shrink-0 ${highlighted ? 'text-[#D6ECE1]' : 'text-[#0B3B2E]'}`}
+                            className={`mt-0.5 h-5 w-5 shrink-0 ${
+                              isActive && plan.name === 'Free'
+                                ? 'text-[#0F4C3A]'
+                                : isActive
+                                  ? 'text-[#D6ECE1]'
+                                  : 'text-[#0B3B2E]'
+                            }`}
                           />
-                          <span className={`${highlighted ? 'text-[#D6ECE1]' : 'text-slate-700'}`}>
+                          <span className={`${isActive && plan.name === 'Free'
+                            ? 'text-[#13221C]'
+                            : isActive
+                              ? 'text-[#D6ECE1]'
+                              : 'text-slate-700'}`}>
                             {feature}
                           </span>
                         </li>
@@ -157,17 +220,21 @@ export function PricingPage({
                   type="button"
                   onClick={plan.free ? () => onNavigate('/invoices') : handleUpgrade}
                   className={`btn-press inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-base font-semibold ${
-                    highlighted
+                    isActive && plan.name === 'Free'
                       ? 'border border-[#0F4C3A]/20 bg-white text-[#0F4C3A] hover:bg-[#E6F2EC]'
-                      : 'bg-[#0F4C3A] text-white hover:bg-[#093327]'
+                      : isActive
+                        ? 'border border-[#0F4C3A]/20 bg-white text-[#0F4C3A] hover:bg-[#E6F2EC]'
+                        : 'bg-[#0F4C3A] text-white hover:bg-[#093327]'
                   }`}
                 >
                   {plan.action}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight
+                    className={`h-4 w-4 ${isActive && plan.name === 'Free' ? 'text-[#0F4C3A]' : 'text-white'}`}
+                  />
                 </button>
-                </article>
-              );
-            })}
+              </article>
+            );
+          })}
         </div>
       </section>
     </div>
