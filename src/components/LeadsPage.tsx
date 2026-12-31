@@ -11,6 +11,7 @@ interface LeadsPageProps {
   onNotify: (text: string, tone?: 'success' | 'info' | 'tax' | 'amber') => void;
   onConvertLead: (lead: Pick<Lead, 'client_name' | 'company_name' | 'email' | 'phone'>) => void;
   userId: string | null;
+  requireAuth: (action: 'save' | 'pdf' | 'csv', callback: () => void | Promise<void>) => boolean;
 }
 
 const STAGE_COLORS: Record<LeadStage, string> = {
@@ -21,7 +22,7 @@ const STAGE_COLORS: Record<LeadStage, string> = {
   Lost: 'bg-slate-200 text-slate-600 border-slate-300',
 };
 
-export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId }: LeadsPageProps) {
+export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, requireAuth }: LeadsPageProps) {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,20 +64,24 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId }: Leads
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    try {
-      if (editingId) {
-        await updateLead(userId!, editingId, form);
-        onNotify('Lead updated.', 'success');
-      } else {
-        await createLead(userId!, form);
-        onNotify('Lead created.', 'success');
+    if (!requireAuth('save', async () => {
+      setLoading(true);
+      try {
+        if (editingId) {
+          await updateLead(userId!, editingId, form);
+          onNotify('Lead updated.', 'success');
+        } else {
+          await createLead(userId!, form);
+          onNotify('Lead created.', 'success');
+        }
+        resetForm();
+        await fetchLeads();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not save the lead.');
+      } finally {
+        setLoading(false);
       }
-      resetForm();
-      await fetchLeads();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the lead.');
-    } finally {
+    })) {
       setLoading(false);
     }
   };
@@ -97,14 +102,18 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId }: Leads
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Delete this lead?')) return;
-    setLoading(true);
-    try {
-      await deleteLead(userId!, id);
-      onNotify('Lead deleted.', 'info');
-      await fetchLeads();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete the lead.');
-    } finally {
+    if (!requireAuth('save', async () => {
+      setLoading(true);
+      try {
+        await deleteLead(userId!, id);
+        onNotify('Lead deleted.', 'info');
+        await fetchLeads();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not delete the lead.');
+      } finally {
+        setLoading(false);
+      }
+    })) {
       setLoading(false);
     }
   };

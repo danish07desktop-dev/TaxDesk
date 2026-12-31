@@ -181,6 +181,10 @@ export function App() {
   const rateSaveSequenceRef = useRef(0);
   const workspaceSnapshotRef = useRef({ invoice, drafts, rateInputs });
 
+  const [pendingAction, setPendingAction] = useState<'save' | 'pdf' | 'csv' | null>(null);
+  const pendingActionCallback = useRef<(() => void | Promise<void>) | null>(null);
+  const pendingExecutedRef = useRef(false);
+
   const totals = useMemo(() => calculateInvoiceTotals(invoice), [invoice]);
   const supabase = useMemo(() => getSupabaseClient(), []);
   const supabaseConfigurationError = getSupabaseConfigurationError();
@@ -241,6 +245,21 @@ export function App() {
     setAuthSuccessMessage(null);
     setAuthMode(mode);
   }, []);
+
+  const requireAuth = useCallback(
+    (action: 'save' | 'pdf' | 'csv', callback: () => void | Promise<void>): boolean => {
+      if (authUserId) {
+        callback();
+        return true;
+      }
+      pendingExecutedRef.current = false;
+      pendingActionCallback.current = callback;
+      setPendingAction(action);
+      openAuthModal('login');
+      return false;
+    },
+    [authUserId, openAuthModal]
+  );
 
   const requireProFeature = useCallback((feature: string) => {
     setProFeatureNotice(feature);
@@ -619,6 +638,15 @@ export function App() {
   }, [authUser]);
 
   useEffect(() => {
+    if (!authUserId || !pendingAction || pendingExecutedRef.current) return;
+    pendingExecutedRef.current = true;
+    const callback = pendingActionCallback.current;
+    pendingActionCallback.current = null;
+    setPendingAction(null);
+    void callback!();
+  }, [authUserId, pendingAction]);
+
+  useEffect(() => {
     if (
       !authUserId
       || workspaceOwnerId !== authUserId
@@ -754,73 +782,70 @@ export function App() {
   );
 
   const handlePrint = () => {
-    const prevTitle = document.title;
-    const safeInvNo = (invoice.meta.invoiceNumber || 'Invoice').replace(/[^\w-]+/g, '_');
-    const safeClient = (invoice.client.company || invoice.client.name || '').replace(/[^\w-]+/g, '_');
-    document.title = safeClient ? `${safeInvNo}_${safeClient}_ZyroBill` : `${safeInvNo}_ZyroBill`;
+    requireAuth('pdf', () => {
+      const prevTitle = document.title;
+      const safeInvNo = (invoice.meta.invoiceNumber || 'Invoice').replace(/[^\w-]+/g, '_');
+      const safeClient = (invoice.client.company || invoice.client.name || '').replace(/[^\w-]+/g, '_');
+      document.title = safeClient ? `${safeInvNo}_${safeClient}_ZyroBill` : `${safeInvNo}_ZyroBill`;
 
-    if (route !== '/invoices') {
-      navigate('/invoices');
-      window.setTimeout(() => {
+      if (route !== '/invoices') {
+        navigate('/invoices');
+        window.setTimeout(() => {
+          window.print();
+          document.title = prevTitle;
+        }, 180);
+      } else {
         window.print();
-        document.title = prevTitle;
-      }, 180);
-    } else {
-      window.print();
-      window.setTimeout(() => {
-        document.title = prevTitle;
-      }, 300);
-    }
+        window.setTimeout(() => {
+          document.title = prevTitle;
+        }, 300);
+      }
+    });
   };
 
   const handleSaveDraft = async () => {
-    const summary = createDraftSummary(invoice, `guest-${Date.now()}`);
-    if (!authUserId) {
-      setDrafts((previous) => [summary, ...previous].slice(0, 15));
-      guestWorkspaceEditedRef.current = true;
-      guestDraftsChangedRef.current = true;
-      setHasWorkspaceChanges(true);
-      notify(`Saved temporary draft ${summary.invoiceNumber}`, 'success');
-      return;
-    }
+    requireAuth('save', async () => {
+      if (!authUserId) return;
+      const summary = createDraftSummary(invoice, `guest-${Date.now()}`);
 
-    if (profileLoading) {
-      notify('Loading your account plan. Please try saving again in a moment.', 'info');
-      return;
-    }
-    if (atFreePlanLimit) {
-      setPlanLimitReached(true);
-      return;
-    }
-
-    setDraftSaving(true);
-    try {
-      const payload = {
-        invoiceNumber: summary.invoiceNumber,
-        clientLabel: summary.clientLabel,
-        status: summary.status,
-        amountPaid: summary.amountPaid,
-        dueDate: summary.dueDate,
-        paidAt: summary.paidAt,
-        lastRemindedAt: summary.lastRemindedAt,
-        reminderCount: summary.reminderCount,
-        netPayable: summary.netPayable,
-        currency: summary.currency,
-        updatedAt: summary.updatedAt,
-        data: summary.data,
-      };
-      const saved = await createInvoiceDraft(authUserId, payload);
-      setDrafts((previous) => [saved, ...previous].slice(0, 15));
-      notify(`Saved draft ${saved.invoiceNumber} to your account`, 'success');
-    } catch (error) {
-      if (isFreePlanLimitError(error)) {
-        setPlanLimitReached(true);
-      } else {
-        notify(error instanceof Error ? error.message : 'Could not save your draft.', 'amber');
+      if (profileLoading) {
+        notify('Loading your account plan. Please try saving again in a moment.', 'info');
+        return;
       }
-    } finally {
-      setDraftSaving(false);
-    }
+      if (atFreePlanLimit) {
+        setPlanLimitReached(true);
+        return;
+      }
+
+      setDraftSaving(true);
+      try {
+        const payload = {
+          invoiceNumber: summary.invoiceNumber,
+          clientLabel: summary.clientLabel,
+          status: summary.status,
+          amountPaid: summary.amountPaid,
+          dueDate: summary.dueDate,
+          paidAt: summary.paidAt,
+          lastRemindedAt: summary.lastRemindedAt,
+          reminderCount: summary.reminderCount,
+          netPayable: summary.netPayable,
+          currency: summary.currency,
+          updatedAt: summary.updatedAt,
+          data: summary.data,
+        };
+        const saved = await createInvoiceDraft(authUserId, payload);
+        setDrafts((previous) => [saved, ...previous].slice(0, 15));
+        notify(`Saved draft ${saved.invoiceNumber} to your account`, 'success');
+      } catch (error) {
+        if (isFreePlanLimitError(error)) {
+          setPlanLimitReached(true);
+        } else {
+          notify(error instanceof Error ? error.message : 'Could not save your draft.', 'amber');
+        }
+      } finally {
+        setDraftSaving(false);
+      }
+    });
   };
 
   const handleLoadDraft = (draft: SavedDraftSummary) => {
@@ -1526,6 +1551,7 @@ export function App() {
                 isAuthenticated={Boolean(authUserId)}
                 hasSavedInvoice={hasSavedInvoice}
                 draftSaving={draftSaving}
+                requireAuth={requireAuth}
               />
             </div>
           </ErrorBoundary>
@@ -1555,7 +1581,7 @@ export function App() {
         {route === '/privacy-policy' && <LegalPage document="privacy" onNavigate={navigate} />}
         {route === '/terms-of-service' && <LegalPage document="terms" onNavigate={navigate} />}
         {route === '/leads' && (workspaceReady ? (
-          <LeadsPage onNavigate={navigate} onNotify={notify} onConvertLead={handleConvertLead} userId={authUserId} />
+          <LeadsPage onNavigate={navigate} onNotify={notify} onConvertLead={handleConvertLead} userId={authUserId} requireAuth={requireAuth} />
         ) : (
           <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
         ))}
@@ -1572,6 +1598,7 @@ export function App() {
         error={authError}
         successMessage={authSuccessMessage}
         configurationError={supabaseConfigurationError}
+        pendingAction={pendingAction}
       />
       {proFeatureNotice && (
         <ProFeatureModal

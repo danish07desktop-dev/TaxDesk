@@ -12,6 +12,7 @@ interface AuthModalProps {
   error: string | null;
   successMessage: string | null;
   configurationError: string | null;
+  pendingAction: 'save' | 'pdf' | 'csv' | null;
 }
 
 export function AuthModal({
@@ -23,6 +24,7 @@ export function AuthModal({
   error,
   successMessage,
   configurationError,
+  pendingAction,
 }: AuthModalProps) {
   const [activeMode, setActiveMode] = useState<AuthMode>(mode ?? 'login');
   const [displayMode, setDisplayMode] = useState<AuthMode | null>(mode);
@@ -222,6 +224,11 @@ export function AuthModal({
           {successMessage && (
             <p role="status" className="rounded-xl border border-[#CFE5DA]/30 bg-[#CFE5DA] px-3.5 py-3 text-sm text-[#0B3B2E]">
               {successMessage}
+            </p>
+          )}
+          {pendingAction && (
+            <p role="alert" className="rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-3.5 py-3 text-sm text-[#0B3B2E]">
+              Sign in to ZyroBill to {pendingAction === 'save' ? 'save your draft' : pendingAction === 'pdf' ? 'download your invoice PDF' : 'export your CA CSV'}.
             </p>
           )}
 

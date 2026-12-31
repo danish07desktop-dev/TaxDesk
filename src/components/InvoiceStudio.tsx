@@ -53,6 +53,7 @@ interface InvoiceStudioProps {
   onLoadSample: () => void;
   onNotify: (text: string, tone?: 'success' | 'info' | 'tax' | 'amber') => void;
   onStateOrCountryChange: (nextInvoice: InvoiceData) => void;
+  requireAuth: (action: 'save' | 'pdf' | 'csv', callback: () => void | Promise<void>) => boolean;
 }
 
 const TEMPLATES: Array<{ id: InvoiceTemplate; label: string }> = [
@@ -103,6 +104,7 @@ export function InvoiceStudio({
   onLoadSample,
   onNotify,
   onStateOrCountryChange,
+  requireAuth,
 }: InvoiceStudioProps) {
   const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
   const [draftsDrawerOpen, setDraftsDrawerOpen] = useState(false);
@@ -597,12 +599,14 @@ export function InvoiceStudio({
             <button
               type="button"
               onClick={() => {
-                downloadCaReportCsv(caReportRows, {
-                  startDate: caReportStartDate,
-                  endDate: caReportEndDate,
-                  status: caReportStatus,
+                requireAuth('csv', () => {
+                  downloadCaReportCsv(caReportRows, {
+                    startDate: caReportStartDate,
+                    endDate: caReportEndDate,
+                    status: caReportStatus,
+                  });
+                  onNotify(`Downloaded CA CSV with ${caReportRows.length} invoice${caReportRows.length === 1 ? '' : 's'}.`, 'success');
                 });
-                onNotify(`Downloaded CA CSV with ${caReportRows.length} invoice${caReportRows.length === 1 ? '' : 's'}.`, 'success');
               }}
               disabled={caReportRows.length === 0}
               className="btn-press inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F4C3A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#093327] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
