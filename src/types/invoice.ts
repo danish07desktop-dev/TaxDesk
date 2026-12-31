@@ -19,8 +19,12 @@ export type AppRoute =
   | '/guides'
   | '/pricing'
   | '/leads'
+  | '/privacy'
   | '/privacy-policy'
+  | '/terms'
   | '/terms-of-service'
+  | '/refund'
+  | '/contact'
   | '/reset-password';
 
 export interface SenderDetails {

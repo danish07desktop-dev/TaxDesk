@@ -1,0 +1,178 @@
+import { useState } from 'react';
+import { Copy, Mail, Timer } from 'lucide-react';
+
+interface UpgradeModalProps {
+  onClose: () => void;
+  userEmail: string | null;
+  onSubmit: (plan: 'monthly' | 'yearly') => void;
+  loading: boolean;
+  error: string | null;
+}
+
+export function UpgradeModal({
+  onClose,
+  userEmail,
+  onSubmit,
+  loading,
+  error,
+}: UpgradeModalProps) {
+  const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'yearly'>('monthly');
+
+  const price = billingPeriod === 'monthly' ? '₹199' : '₹1,999';
+  const periodLabel = billingPeriod === 'monthly' ? 'month' : 'year';
+
+  const upiPayload = `upi://pay?pa=YOUR_UPI_ID@upi&pn=ZyroBill&am=${billingPeriod === 'monthly' ? 199 : 1999}&cu=INR`;
+
+  const handleCopyUpi = () => {
+    navigator.clipboard.writeText(upiPayload).then(() => {
+      // Copy success handled visually
+    });
+  };
+
+  return (
+    <div
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#0B3B2E]/65 px-4 py-6 backdrop-blur-sm"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="upgrade-modal-title"
+        className="surface-card relative w-full max-w-md rounded-3xl p-6 shadow-2xl sm:p-8"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          className="pill-interactive absolute right-4 top-4 rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-[#13221C]"
+          aria-label="Close upgrade dialog"
+        >
+          <span className="text-sm font-semibold">x</span>
+        </button>
+
+        <div className="mb-6 animate-fade-up">
+          <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
+            Upgrade to Pro
+          </div>
+          <h2 id="upgrade-modal-title" className="mt-2 font-editorial text-3xl font-medium text-[#13221C]">
+            Pay via UPI &amp; Activate Pro
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            Complete your UPI payment and send us proof to activate Pro manually within 2-4 hours.
+          </p>
+        </div>
+
+        <div className="mb-6 border border-[#C8D6CE] rounded-2xl p-4">
+          <div className="flex items-center justify-between mb-3">
+            {(['monthly', 'yearly'] as const).map((period) => (
+              <button
+                key={period}
+                type="button"
+                onClick={() => setBillingPeriod(period)}
+                aria-pressed={billingPeriod === period}
+                className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ${
+                  billingPeriod === period
+                    ? 'bg-[#0F4C3A] text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {period === 'monthly' ? 'Monthly' : 'Yearly'}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-baseline gap-x-2">
+            <span className="font-ledger text-3xl font-bold text-[#13221C]">{price}</span>
+            <span className="text-sm text-slate-500">/{periodLabel}</span>
+          </div>
+        </div>
+
+        <div className="mb-6 space-y-3">
+          <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
+            UPI Payment Details
+          </div>
+          <div className="flex items-center gap-2 rounded-lg border border-[#C8D6CE] bg-white p-3">
+            <img
+                src="/upi-qr.jpeg"
+                alt="UPI QR"
+                className="h-5 w-5 object-cover rounded"
+                onError={(event) => {
+                  (event.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%230F4C3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M9 9h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M12 17H9v-6h6v6z"/></svg>'
+                }}
+              />
+            <span className="flex-1 text-sm font-mono text-slate-600 truncate">
+              YOUR_UPI_ID@upi
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyUpi}
+              className="p-2 rounded-lg text-slate-400 hover:bg-[#E6F2EC] hover:text-[#0F4C3A]"
+              title="Copy UPI ID"
+            >
+              <Copy className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="mt-3 rounded-lg border border-[#CFE5DA] bg-[#E6F2EC] p-3">
+            <div className="flex items-start gap-2">
+              <Timer className="h-4 w-4 mt-0.5 shrink-0 text-[#0B3B2E]" />
+              <p className="text-sm text-[#0B3B2E]">
+                Pro activates manually within <strong>2-4 hours</strong> after we verify your payment screenshot.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mb-6 space-y-3">
+          <div className="font-ledger text-xs font-semibold uppercase tracking-widest text-[#0B3B2E]">
+            How to activate
+          </div>
+          <ol className="list-decimal list-inside space-y-2 text-sm text-slate-600">
+            <li>Pay via any UPI app using the ID above.</li>
+            <li>Take a screenshot showing the UTR/Transaction ID.</li>
+            <li>Email it with your registered ZyroBill email to <strong>zyrobillsupport@gmail.com</strong>.</li>
+          </ol>
+        </div>
+
+        {(error || loading) && (
+          <div className="mb-6 space-y-3">
+            {error && (
+              <p role="alert" className="rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-3.5 py-3 text-sm text-[#0B3B2E]">
+                {error}
+              </p>
+            )}
+            {loading && (
+              <p role="status" className="rounded-xl border border-[#CFE5DA]/30 bg-[#CFE5DA] px-3.5 py-3 text-sm text-[#0B3B2E]">
+                Processing your upgrade request…
+              </p>
+            )}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            if (!userEmail) {
+              onClose();
+              return;
+            }
+            onSubmit(billingPeriod);
+          }}
+          disabled={loading || !userEmail}
+          className={`btn-press inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F4C3A] px-5 py-3 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${
+            loading ? 'opacity-80' : 'hover:bg-[#093327]'
+          }`}
+        >
+          {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-transparent" /> : <Mail className="h-4 w-4" />}
+          {loading ? 'Sending…' : 'Send Payment Proof'}
+        </button>
+
+        <p className="mt-4 text-xs text-center text-slate-500">
+          Already paid? Check your email for activation or contact{' '}
+          <a href="mailto:zyrobillsupport@gmail.com" className="text-[#0F4C3A] underline underline-offset-2 hover:text-[#093327]">
+            zyrobillsupport@gmail.com
+          </a>
+        </p>
+      </section>
+    </div>
+  );
+}

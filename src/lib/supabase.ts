@@ -59,7 +59,7 @@ export async function fetchUserProfile(userId: string): Promise<UserProfile> {
   const { data, error } = await client
     .schema('public')
     .from('profiles')
-    .select('id,email,plan')
+    .select('id,email,plan,plan_status,valid_until')
     .eq('id', userId)
     .maybeSingle();
 
@@ -78,16 +78,27 @@ export async function fetchUserProfile(userId: string): Promise<UserProfile> {
     typeof row.id !== 'string'
     || typeof row.email !== 'string'
     || !isUserPlan(row.plan)
+    || !isPlanStatus(row.plan_status)
   ) {
-    throw new Error('The profile row must include a valid id, email, and plan.');
+    throw new Error('The profile row must include a valid id, email, plan, and plan_status.');
   }
   if (row.id !== userId) {
     throw new Error('The profile returned for this account has an unexpected id.');
   }
 
-  return { id: row.id, email: row.email, plan: row.plan };
+  return {
+    id: row.id,
+    email: row.email,
+    plan: row.plan,
+    plan_status: row.plan_status,
+    valid_until: (row.valid_until as string | null) ?? null,
+  };
 }
 
 function isUserPlan(value: unknown): value is UserPlan {
   return value === 'free' || value === 'pro' || value === 'business';
+}
+
+function isPlanStatus(value: unknown): value is 'active' | 'past_due' | 'canceled' | 'incomplete' {
+  return value === 'active' || value === 'past_due' || value === 'canceled' || value === 'incomplete';
 }

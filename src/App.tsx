@@ -8,9 +8,14 @@ import { InvoiceStudio } from './components/InvoiceStudio';
 import { LegalPage } from './components/LegalPage';
 import { LeadsPage } from './components/LeadsPage';
 import { Navbar } from './components/Navbar';
+import { PrivacyPage } from './components/PrivacyPage';
+import { TermsPage } from './components/TermsPage';
+import { RefundPage } from './components/RefundPage';
+import { ContactPage } from './components/ContactPage';
 import { PricingPage } from './components/PricingPage';
 import { ProFeatureModal } from './components/ProFeatureModal';
 import { RateCalculator } from './components/RateCalculator';
+import { UpgradeModal } from './components/UpgradeModal';
 import { Toast, type ToastMessage } from './components/Toast';
 import { createBlankInvoice, createSampleInvoice } from './data/indiaTaxData';
 import {
@@ -39,6 +44,7 @@ import { createNextRecurringInvoice } from './utils/recurringInvoices';
 import { usePlan } from './hooks/usePlan';
 import { clearLegacyWorkspace, readLegacyWorkspace, type LegacyWorkspaceData } from './utils/storage';
 import { calculateInvoiceTotals, determineTaxMode } from './utils/taxCalculations';
+import { clearPendingAuthAction, getPendingAuthAction, setPendingAuthAction, type PendingAuthAction } from './utils/pendingAuthAction';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
 const VALID_ROUTES: AppRoute[] = [
@@ -165,6 +171,9 @@ export function App() {
   const [hasWorkspaceChanges, setHasWorkspaceChanges] = useState(false);
   const [planLimitReached, setPlanLimitReached] = useState(false);
   const [proFeatureNotice, setProFeatureNotice] = useState<string | null>(null);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [upgradeLoading, setUpgradeLoading] = useState(false);
+  const [upgradeError, setUpgradeError] = useState<string | null>(null);
   const closeAuthModal = useCallback(() => setAuthMode(null), []);
   const toastTimerRef = useRef<number | null>(null);
   const toastExitTimerRef = useRef<number | null>(null);
@@ -181,8 +190,7 @@ export function App() {
   const rateSaveSequenceRef = useRef(0);
   const workspaceSnapshotRef = useRef({ invoice, drafts, rateInputs });
 
-  const [pendingAction, setPendingAction] = useState<'save' | 'pdf' | 'csv' | null>(null);
-  const pendingActionCallback = useRef<(() => void | Promise<void>) | null>(null);
+  const [pendingAuthAction, setPendingAuthActionState] = useState<PendingAuthAction | null>(null);
   const pendingExecutedRef = useRef(false);
 
   const totals = useMemo(() => calculateInvoiceTotals(invoice), [invoice]);
@@ -191,7 +199,7 @@ export function App() {
   const authUserId = authUser?.id ?? null;
   const currentProfile =
     authUser !== null && authProfile !== null && authProfile.id === authUser.id ? authProfile : null;
-  const { isPro } = usePlan(currentProfile?.plan ?? null);
+  const { isPro, isProActive } = usePlan(currentProfile ?? null);
   const unlimitedPlan = isPro;
   const savedInvoiceCount = drafts.length + Number(hasSavedInvoice);
   const atFreePlanLimit = !unlimitedPlan && savedInvoiceCount >= FREE_INVOICE_LIMIT;
@@ -247,14 +255,11 @@ export function App() {
   }, []);
 
   const requireAuth = useCallback(
-    (action: 'save' | 'pdf' | 'csv', callback: () => void | Promise<void>): boolean => {
-      if (authUserId) {
-        callback();
-        return true;
-      }
+    (actionType: PendingAuthAction['type'], payload?: unknown): boolean => {
+      if (authUserId) return true;
       pendingExecutedRef.current = false;
-      pendingActionCallback.current = callback;
-      setPendingAction(action);
+      setPendingAuthAction({ type: actionType, payload, timestamp: Date.now() });
+      setPendingAuthActionState({ type: actionType, payload, timestamp: Date.now() });
       openAuthModal('login');
       return false;
     },
@@ -264,6 +269,15 @@ export function App() {
   const requireProFeature = useCallback((feature: string) => {
     setProFeatureNotice(feature);
   }, []);
+
+  const handleOpenUpgrade = useCallback(() => {
+    if (!authUserId) {
+      openAuthModal('login');
+      return;
+    }
+    setUpgradeModalOpen(true);
+    setUpgradeError(null);
+  }, [authUserId, openAuthModal]);
 
   const clearAuthFeedback = useCallback(() => {
     setAuthError(null);
@@ -637,14 +651,34 @@ export function App() {
     };
   }, [authUser]);
 
+  // Restore pending auth action after sign-in (handles page remounts/redirects)
   useEffect(() => {
-    if (!authUserId || !pendingAction || pendingExecutedRef.current) return;
+    if (!authUserId || pendingExecutedRef.current) return;
+
+    const pending = getPendingAuthAction();
+    if (!pending) return;
+
     pendingExecutedRef.current = true;
-    const callback = pendingActionCallback.current;
-    pendingActionCallback.current = null;
-    setPendingAction(null);
-    void callback!();
-  }, [authUserId, pendingAction]);
+
+    // Restore invoice state for invoice-related actions so form data isn't lost
+    if (
+      (pending.type === 'save_invoice' || pending.type === 'print_pdf') &&
+      pending.payload &&
+      typeof pending.payload === 'object' &&
+      'meta' in pending.payload
+    ) {
+      setInvoice(pending.payload as InvoiceData);
+      setInvoiceDirty(true);
+      setInvoiceSaveStatus('idle');
+      setInvoiceSaveError(null);
+    }
+
+    setPendingAuthActionState(pending);
+    notify('Signed in — restoring your pending action…', 'success');
+
+    // Clear sessionStorage intent; child components will execute via their own effects
+    clearPendingAuthAction();
+  }, [authUserId, notify]);
 
   useEffect(() => {
     if (
@@ -782,70 +816,68 @@ export function App() {
   );
 
   const handlePrint = () => {
-    requireAuth('pdf', () => {
-      const prevTitle = document.title;
-      const safeInvNo = (invoice.meta.invoiceNumber || 'Invoice').replace(/[^\w-]+/g, '_');
-      const safeClient = (invoice.client.company || invoice.client.name || '').replace(/[^\w-]+/g, '_');
-      document.title = safeClient ? `${safeInvNo}_${safeClient}_ZyroBill` : `${safeInvNo}_ZyroBill`;
+    if (!requireAuth('print_pdf', invoice)) return;
+    const prevTitle = document.title;
+    const safeInvNo = (invoice.meta.invoiceNumber || 'Invoice').replace(/[^\w-]+/g, '_');
+    const safeClient = (invoice.client.company || invoice.client.name || '').replace(/[^\w-]+/g, '_');
+    document.title = safeClient ? `${safeInvNo}_${safeClient}_ZyroBill` : `${safeInvNo}_ZyroBill`;
 
-      if (route !== '/invoices') {
-        navigate('/invoices');
-        window.setTimeout(() => {
-          window.print();
-          document.title = prevTitle;
-        }, 180);
-      } else {
+    if (route !== '/invoices') {
+      navigate('/invoices');
+      window.setTimeout(() => {
         window.print();
-        window.setTimeout(() => {
-          document.title = prevTitle;
-        }, 300);
-      }
-    });
+        document.title = prevTitle;
+      }, 180);
+    } else {
+      window.print();
+      window.setTimeout(() => {
+        document.title = prevTitle;
+      }, 300);
+    }
   };
 
   const handleSaveDraft = async () => {
-    requireAuth('save', async () => {
-      if (!authUserId) return;
+    if (!requireAuth('save_invoice', invoice)) return;
+    if (!authUserId) return;
+
+    if (profileLoading) {
+      notify('Loading your account plan. Please try saving again in a moment.', 'info');
+      return;
+    }
+    if (atFreePlanLimit) {
+      setPlanLimitReached(true);
+      return;
+    }
+
+    setDraftSaving(true);
+    try {
       const summary = createDraftSummary(invoice, `guest-${Date.now()}`);
-
-      if (profileLoading) {
-        notify('Loading your account plan. Please try saving again in a moment.', 'info');
-        return;
-      }
-      if (atFreePlanLimit) {
+      const payload = {
+        invoiceNumber: summary.invoiceNumber,
+        clientLabel: summary.clientLabel,
+        status: summary.status,
+        amountPaid: summary.amountPaid,
+        dueDate: summary.dueDate,
+        paidAt: summary.paidAt,
+        lastRemindedAt: summary.lastRemindedAt,
+        reminderCount: summary.reminderCount,
+        netPayable: summary.netPayable,
+        currency: summary.currency,
+        updatedAt: summary.updatedAt,
+        data: summary.data,
+      };
+      const saved = await createInvoiceDraft(authUserId, payload);
+      setDrafts((previous) => [saved, ...previous].slice(0, 15));
+      notify(`Saved draft ${saved.invoiceNumber} to your account`, 'success');
+    } catch (error) {
+      if (isFreePlanLimitError(error)) {
         setPlanLimitReached(true);
-        return;
+      } else {
+        notify(error instanceof Error ? error.message : 'Could not save your draft.', 'amber');
       }
-
-      setDraftSaving(true);
-      try {
-        const payload = {
-          invoiceNumber: summary.invoiceNumber,
-          clientLabel: summary.clientLabel,
-          status: summary.status,
-          amountPaid: summary.amountPaid,
-          dueDate: summary.dueDate,
-          paidAt: summary.paidAt,
-          lastRemindedAt: summary.lastRemindedAt,
-          reminderCount: summary.reminderCount,
-          netPayable: summary.netPayable,
-          currency: summary.currency,
-          updatedAt: summary.updatedAt,
-          data: summary.data,
-        };
-        const saved = await createInvoiceDraft(authUserId, payload);
-        setDrafts((previous) => [saved, ...previous].slice(0, 15));
-        notify(`Saved draft ${saved.invoiceNumber} to your account`, 'success');
-      } catch (error) {
-        if (isFreePlanLimitError(error)) {
-          setPlanLimitReached(true);
-        } else {
-          notify(error instanceof Error ? error.message : 'Could not save your draft.', 'amber');
-        }
-      } finally {
-        setDraftSaving(false);
-      }
-    });
+    } finally {
+      setDraftSaving(false);
+    }
   };
 
   const handleLoadDraft = (draft: SavedDraftSummary) => {
@@ -1552,6 +1584,9 @@ export function App() {
                 hasSavedInvoice={hasSavedInvoice}
                 draftSaving={draftSaving}
                 requireAuth={requireAuth}
+                pendingAuthAction={pendingAuthAction}
+                onClearPendingAuth={() => setPendingAuthActionState(null)}
+                isProActive={isProActive}
               />
             </div>
           </ErrorBoundary>
@@ -1577,11 +1612,21 @@ export function App() {
           <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
         ))}
         {route === '/guides' && <GuidesPage onNotify={notify} />}
-        {route === '/pricing' && <PricingPage onNavigate={navigate} onOpenAuth={openAuthModal} />}
+        {route === '/pricing' && (
+          <PricingPage
+            onNavigate={navigate}
+            onOpenUpgrade={handleOpenUpgrade}
+            isProActive={isProActive}
+          />
+        )}
         {route === '/privacy-policy' && <LegalPage document="privacy" onNavigate={navigate} />}
         {route === '/terms-of-service' && <LegalPage document="terms" onNavigate={navigate} />}
+        {route === '/privacy' && <PrivacyPage onNavigate={navigate} />}
+        {route === '/terms' && <TermsPage onNavigate={navigate} />}
+        {route === '/refund' && <RefundPage onNavigate={navigate} />}
+        {route === '/contact' && <ContactPage onNavigate={navigate} />}
         {route === '/leads' && (workspaceReady ? (
-          <LeadsPage onNavigate={navigate} onNotify={notify} onConvertLead={handleConvertLead} userId={authUserId} requireAuth={requireAuth} />
+          <LeadsPage onNavigate={navigate} onNotify={notify} onConvertLead={handleConvertLead} userId={authUserId} requireAuth={requireAuth} pendingAuthAction={pendingAuthAction} onClearPendingAuth={() => setPendingAuthActionState(null)} />
         ) : (
           <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
         ))}
@@ -1598,7 +1643,7 @@ export function App() {
         error={authError}
         successMessage={authSuccessMessage}
         configurationError={supabaseConfigurationError}
-        pendingAction={pendingAction}
+        pendingAuthAction={pendingAuthAction}
       />
       {proFeatureNotice && (
         <ProFeatureModal
@@ -1608,6 +1653,28 @@ export function App() {
             setProFeatureNotice(null);
             navigate('/pricing');
           }}
+        />
+      )}
+      {upgradeModalOpen && (
+        <UpgradeModal
+          onClose={() => setUpgradeModalOpen(false)}
+          userEmail={currentProfile?.email ?? null}
+          onSubmit={() => {
+            setUpgradeLoading(true);
+            setUpgradeError(null);
+            // Simulate manual UPI upgrade submission
+            setTimeout(() => {
+              setUpgradeLoading(false);
+              setUpgradeModalOpen(false);
+              setUpgradeError(null);
+              notify(
+                'Upgrade request submitted. Pro activates within 2–4 hours after verification.',
+                'success'
+              );
+            }, 1500);
+          }}
+          loading={upgradeLoading}
+          error={upgradeError}
         />
       )}
     </div>

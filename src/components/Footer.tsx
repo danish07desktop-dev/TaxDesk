@@ -91,17 +91,31 @@ export function Footer({ onNavigate }: FooterProps) {
           <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
             <button
               type="button"
-              onClick={() => onNavigate('/privacy-policy')}
+              onClick={() => onNavigate('/privacy')}
               className="hover:text-[#0B3B2E]"
             >
               Privacy Policy
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('/terms-of-service')}
+              onClick={() => onNavigate('/terms')}
               className="hover:text-[#0B3B2E]"
             >
               Terms of Service
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/refund')}
+              className="hover:text-[#0B3B2E]"
+            >
+              Cancellation Policy
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('/contact')}
+              className="hover:text-[#0B3B2E]"
+            >
+              Contact
             </button>
           </nav>
           <span className="font-ledger text-xs">Supabase account storage • Guest session only</span>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, Edit2, ChevronRight, ArrowRight } from 'lucide-react';
 import type { Lead, LeadPayload, LeadStage } from '../types/leads';
 import type { AppRoute } from '../types/invoice';
+import type { PendingAuthAction } from '../utils/pendingAuthAction';
 import { BLANK_LEAD, LEAD_STAGES } from '../types/leads';
 import { listLeads, createLead, updateLead, deleteLead } from '../lib/leads';
 import { formatCurrency } from '../utils/formatters';
@@ -11,7 +12,9 @@ interface LeadsPageProps {
   onNotify: (text: string, tone?: 'success' | 'info' | 'tax' | 'amber') => void;
   onConvertLead: (lead: Pick<Lead, 'client_name' | 'company_name' | 'email' | 'phone'>) => void;
   userId: string | null;
-  requireAuth: (action: 'save' | 'pdf' | 'csv', callback: () => void | Promise<void>) => boolean;
+  requireAuth: (action: PendingAuthAction['type'], payload?: unknown) => boolean;
+  pendingAuthAction: PendingAuthAction | null;
+  onClearPendingAuth: () => void;
 }
 
 const STAGE_COLORS: Record<LeadStage, string> = {
@@ -22,13 +25,14 @@ const STAGE_COLORS: Record<LeadStage, string> = {
   Lost: 'bg-slate-200 text-slate-600 border-slate-300',
 };
 
-export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, requireAuth }: LeadsPageProps) {
+export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, requireAuth, pendingAuthAction, onClearPendingAuth }: LeadsPageProps) {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<LeadPayload>(BLANK_LEAD);
   const [stageFilter, setStageFilter] = useState<LeadStage | 'all'>('all');
+  const [pendingAuthExecuted, setPendingAuthExecuted] = useState(false);
 
   const fetchLeads = useCallback(async () => {
     if (!userId) return;
@@ -48,6 +52,40 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, require
     fetchLeads();
   }, [fetchLeads, userId]);
 
+  // Execute pending lead save/delete after sign-in restore
+  useEffect(() => {
+    if (!pendingAuthAction || pendingAuthExecuted || !userId) return;
+    if (pendingAuthAction.type === 'save_lead') {
+      const payload = pendingAuthAction.payload as Partial<LeadPayload> | undefined;
+      if (!payload) return;
+      setForm({
+        client_name: payload.client_name ?? '',
+        company_name: payload.company_name ?? '',
+        email: payload.email ?? '',
+        phone: payload.phone ?? '',
+        stage: payload.stage ?? 'New',
+        estimated_value: payload.estimated_value ?? 0,
+        follow_up_date: payload.follow_up_date ?? '',
+        notes: payload.notes ?? '',
+      });
+      setPendingAuthExecuted(true);
+      onClearPendingAuth();
+    } else if (pendingAuthAction.type === 'delete_lead') {
+      const leadId = pendingAuthAction.payload as string | undefined;
+      if (!leadId) return;
+      setPendingAuthExecuted(true);
+      onClearPendingAuth();
+      void deleteLead(userId, leadId)
+        .then(() => {
+          onNotify('Lead deleted.', 'info');
+          void fetchLeads();
+        })
+        .catch((err) => {
+          setError(err instanceof Error ? err.message : 'Could not delete the lead.');
+        });
+    }
+  }, [pendingAuthAction, pendingAuthExecuted, userId, onClearPendingAuth, onNotify, fetchLeads, setError]);
+
   const filteredLeads = useMemo(() => {
     if (stageFilter === 'all') return leads;
     return leads.filter((lead) => lead.stage === stageFilter);
@@ -64,24 +102,21 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, require
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!requireAuth('save', async () => {
-      setLoading(true);
-      try {
-        if (editingId) {
-          await updateLead(userId!, editingId, form);
-          onNotify('Lead updated.', 'success');
-        } else {
-          await createLead(userId!, form);
-          onNotify('Lead created.', 'success');
-        }
-        resetForm();
-        await fetchLeads();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not save the lead.');
-      } finally {
-        setLoading(false);
+    if (!requireAuth('save_lead', form)) return;
+    setLoading(true);
+    try {
+      if (editingId) {
+        await updateLead(userId!, editingId, form);
+        onNotify('Lead updated.', 'success');
+      } else {
+        await createLead(userId!, form);
+        onNotify('Lead created.', 'success');
       }
-    })) {
+      resetForm();
+      await fetchLeads();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the lead.');
+    } finally {
       setLoading(false);
     }
   };
@@ -102,18 +137,15 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, require
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Delete this lead?')) return;
-    if (!requireAuth('save', async () => {
-      setLoading(true);
-      try {
-        await deleteLead(userId!, id);
-        onNotify('Lead deleted.', 'info');
-        await fetchLeads();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not delete the lead.');
-      } finally {
-        setLoading(false);
-      }
-    })) {
+    if (!requireAuth('delete_lead', id)) return;
+    setLoading(true);
+    try {
+      await deleteLead(userId!, id);
+      onNotify('Lead deleted.', 'info');
+      await fetchLeads();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete the lead.');
+    } finally {
       setLoading(false);
     }
   };

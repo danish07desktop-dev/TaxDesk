@@ -15,6 +15,7 @@ interface InvoicePreviewProps {
   invoice: InvoiceData;
   totals: InvoiceTotals;
   templateOverride?: InvoiceTemplate;
+  isProActive?: boolean;
 }
 
 const STATUS_STAMP: Record<InvoiceStatus, { label: string; className: string } | null> = {
@@ -25,9 +26,10 @@ const STATUS_STAMP: Record<InvoiceStatus, { label: string; className: string } |
   partial: { label: 'PARTIAL', className: 'border-[#0F4C3A] text-[#0F4C3A]' },
 };
 
-export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePreviewProps) {
+export function InvoicePreview({ invoice, totals, templateOverride, isProActive }: InvoicePreviewProps) {
   const { sender, client, meta } = invoice;
   const template: InvoiceTemplate = templateOverride || invoice.template || 'classic';
+  const showWatermark = invoice.showTaxDeskBranding !== false && !isProActive;
   const status: InvoiceStatus = getEffectiveInvoiceStatus(invoice, totals.netPayable);
   const stamp = STATUS_STAMP[status];
   const currency = meta.currency;
@@ -389,7 +391,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
         </div>
 
         <div className="mt-4 flex items-center justify-between font-ledger text-[8.5px] text-slate-400">
-          <span>Made with ZyroBill · CA Tax Sheet Template</span>
+          {showWatermark && <span>Made with ZyroBill · CA Tax Sheet Template</span>}
           <span>Computer-generated GST invoice</span>
         </div>
       </article>
@@ -613,7 +615,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
 
         <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between text-[9.5px] text-slate-400">
           <span>{sender.businessName || 'Your Studio'} · {sender.state || 'India'}</span>
-          <span className="font-ledger">Made with ZyroBill</span>
+          {showWatermark && <span className="font-ledger">Made with ZyroBill</span>}
         </div>
       </article>
     );
@@ -1059,7 +1061,7 @@ export function InvoicePreview({ invoice, totals, templateOverride }: InvoicePre
       <div className="mt-8 pt-4 border-t border-slate-200 flex items-end justify-between gap-4">
         <div className="text-[9.5px] text-slate-400 leading-relaxed">
           <div className="font-editorial text-[11px] font-semibold text-slate-600">
-            Made with ZyroBill
+            {showWatermark && 'Made with ZyroBill'}
           </div>
           <div>Computer-generated GST invoice · No physical signature required</div>
         </div>

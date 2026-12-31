@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { LoaderCircle, X } from 'lucide-react';
+import type { PendingAuthAction } from '../utils/pendingAuthAction';
 
 export type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';
 
@@ -12,7 +13,7 @@ interface AuthModalProps {
   error: string | null;
   successMessage: string | null;
   configurationError: string | null;
-  pendingAction: 'save' | 'pdf' | 'csv' | null;
+  pendingAuthAction: PendingAuthAction | null;
 }
 
 export function AuthModal({
@@ -24,7 +25,7 @@ export function AuthModal({
   error,
   successMessage,
   configurationError,
-  pendingAction,
+  pendingAuthAction,
 }: AuthModalProps) {
   const [activeMode, setActiveMode] = useState<AuthMode>(mode ?? 'login');
   const [displayMode, setDisplayMode] = useState<AuthMode | null>(mode);
@@ -226,9 +227,19 @@ export function AuthModal({
               {successMessage}
             </p>
           )}
-          {pendingAction && (
+          {pendingAuthAction && (
             <p role="alert" className="rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-3.5 py-3 text-sm text-[#0B3B2E]">
-              Sign in to ZyroBill to {pendingAction === 'save' ? 'save your draft' : pendingAction === 'pdf' ? 'download your invoice PDF' : 'export your CA CSV'}.
+              Sign in to ZyroBill to
+              {pendingAuthAction.type === 'save_invoice'
+                ? ' save your invoice draft'
+                : pendingAuthAction.type === 'print_pdf'
+                  ? ' download your invoice PDF'
+                  : pendingAuthAction.type === 'export_csv'
+                    ? ' export your CA CSV'
+                    : pendingAuthAction.type === 'save_lead'
+                      ? ' save your lead'
+                      : ' delete your lead'}
+              .
             </p>
           )}
 

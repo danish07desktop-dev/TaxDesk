@@ -22,6 +22,7 @@ import type {
   InvoiceTotals,
   SavedDraftSummary,
 } from '../types/invoice';
+import type { PendingAuthAction } from '../utils/pendingAuthAction';
 import {
   formatCurrency,
   incrementInvoiceNumber,
@@ -53,7 +54,10 @@ interface InvoiceStudioProps {
   onLoadSample: () => void;
   onNotify: (text: string, tone?: 'success' | 'info' | 'tax' | 'amber') => void;
   onStateOrCountryChange: (nextInvoice: InvoiceData) => void;
-  requireAuth: (action: 'save' | 'pdf' | 'csv', callback: () => void | Promise<void>) => boolean;
+  requireAuth: (action: PendingAuthAction['type'], payload?: unknown) => boolean;
+  pendingAuthAction: PendingAuthAction | null;
+  onClearPendingAuth: () => void;
+  isProActive: boolean;
 }
 
 const TEMPLATES: Array<{ id: InvoiceTemplate; label: string }> = [
@@ -105,6 +109,9 @@ export function InvoiceStudio({
   onNotify,
   onStateOrCountryChange,
   requireAuth,
+  pendingAuthAction,
+  onClearPendingAuth,
+  isProActive,
 }: InvoiceStudioProps) {
   const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
   const [draftsDrawerOpen, setDraftsDrawerOpen] = useState(false);
@@ -118,6 +125,7 @@ export function InvoiceStudio({
   const [caReportEndDate, setCaReportEndDate] = useState('');
   const [caReportStatus, setCaReportStatus] = useState<InvoiceStatus | 'all'>('all');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [pendingAuthExecuted, setPendingAuthExecuted] = useState(false);
   const [today, setToday] = useState(todayIsoDate);
 
   const currentStatus = getEffectiveInvoiceStatus(invoice, totals.netPayable, today);
@@ -176,6 +184,25 @@ export function InvoiceStudio({
     today,
   ]);
   const caReportSummary = useMemo(() => summarizeCaReport(caReportRows), [caReportRows]);
+
+  // Execute pending CSV export after sign-in restore
+  useEffect(() => {
+    if (!pendingAuthAction || pendingAuthExecuted) return;
+    if (pendingAuthAction.type !== 'export_csv') return;
+    const payload = pendingAuthAction.payload as { startDate: string; endDate: string; status: InvoiceStatus | 'all' } | undefined;
+    if (!payload) return;
+    setCaReportStartDate(payload.startDate);
+    setCaReportEndDate(payload.endDate);
+    setCaReportStatus(payload.status);
+    setPendingAuthExecuted(true);
+    onClearPendingAuth();
+    downloadCaReportCsv(caReportRows, {
+      startDate: payload.startDate,
+      endDate: payload.endDate,
+      status: payload.status,
+    });
+    onNotify(`Downloaded CA CSV with ${caReportRows.length} invoice${caReportRows.length === 1 ? '' : 's'}.`, 'success');
+  }, [pendingAuthAction, pendingAuthExecuted, caReportRows, onClearPendingAuth, onNotify]);
 
   const clientGroups = useMemo(() => {
     const groups = new Map<string, { label: string; entries: SavedDraftSummary[] }>();
@@ -599,14 +626,13 @@ export function InvoiceStudio({
             <button
               type="button"
               onClick={() => {
-                requireAuth('csv', () => {
-                  downloadCaReportCsv(caReportRows, {
-                    startDate: caReportStartDate,
-                    endDate: caReportEndDate,
-                    status: caReportStatus,
-                  });
-                  onNotify(`Downloaded CA CSV with ${caReportRows.length} invoice${caReportRows.length === 1 ? '' : 's'}.`, 'success');
+                if (!requireAuth('export_csv', { startDate: caReportStartDate, endDate: caReportEndDate, status: caReportStatus })) return;
+                downloadCaReportCsv(caReportRows, {
+                  startDate: caReportStartDate,
+                  endDate: caReportEndDate,
+                  status: caReportStatus,
                 });
+                onNotify(`Downloaded CA CSV with ${caReportRows.length} invoice${caReportRows.length === 1 ? '' : 's'}.`, 'success');
               }}
               disabled={caReportRows.length === 0}
               className="btn-press inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F4C3A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#093327] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
@@ -759,7 +785,7 @@ export function InvoiceStudio({
               </button>
             </div>
 
-            <InvoicePreview invoice={invoice} totals={totals} />
+            <InvoicePreview invoice={invoice} totals={totals} isProActive={isProActive} />
           </div>
         </div>
       </div>

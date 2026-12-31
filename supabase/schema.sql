@@ -248,11 +248,17 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email text not null,
   plan text not null default 'free' check (plan in ('free', 'pro', 'business')),
+  plan_status text not null default 'active' check (plan_status in ('active', 'past_due', 'canceled', 'incomplete')),
+  valid_until timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 alter table public.profiles enable row level security;
+
+alter table public.profiles
+  add column if not exists plan_status text not null default 'active' check (plan_status in ('active', 'past_due', 'canceled', 'incomplete')),
+  add column if not exists valid_until timestamptz;
 
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own"
