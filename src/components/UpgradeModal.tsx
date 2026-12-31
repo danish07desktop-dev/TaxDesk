@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mail, Timer } from 'lucide-react';
+import { Copy, Mail, Timer } from 'lucide-react';
 
 interface UpgradeModalProps {
   onClose: () => void;
@@ -12,11 +12,12 @@ interface UpgradeModalProps {
 export function UpgradeModal({
   onClose,
   userEmail,
-  onSubmit,
+  onSubmit: _onSubmit,
   loading,
   error,
 }: UpgradeModalProps) {
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'yearly'>('monthly');
+  const [copied, setCopied] = useState(false);
 
   const price = billingPeriod === 'monthly' ? '₹199' : '₹1,999';
   const periodLabel = billingPeriod === 'monthly' ? 'month' : 'year';
@@ -87,7 +88,7 @@ export function UpgradeModal({
             <img
                 src="/upi-qr.jpeg"
                 alt="UPI QR"
-                className="h-40 w-40 object-contain rounded bg-white border border-[#C8D6CE] p-2"
+                className="h-56 w-56 object-contain rounded-xl bg-white p-3 border"
                 onError={(event) => {
                   (event.target as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%230F4C3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><path d="M9 9h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M12 17H9v-6h6v6z"/></svg>'
                 }}
@@ -131,12 +132,16 @@ export function UpgradeModal({
 
         <button
           type="button"
-          onClick={() => {
-            if (!userEmail) {
-              onClose();
-              return;
-            }
-            onSubmit(billingPeriod);
+          onClick={(e) => {
+            e.preventDefault();
+            if (!userEmail) return;
+            const subject = encodeURIComponent(
+              `ZyroBill Pro Upgrade Proof - ${billingPeriod === 'monthly' ? 'Monthly ₹199' : 'Yearly ₹1,999'}`
+            );
+            const body = encodeURIComponent(
+              `Hello ZyroBill team,\n\nI have completed the UPI payment for the ${billingPeriod === 'monthly' ? 'Monthly' : 'Yearly'} Pro plan.\n\nRegistered email: ${userEmail}\nPlan: ${billingPeriod === 'monthly' ? 'Monthly ₹199' : 'Yearly ₹1,999'}\nBilling cycle: ${billingPeriod}\n\nPlease find the screenshot with UTR/Transaction ID attached.\n\nThank you.`
+            );
+            window.location.href = `mailto:zyrobillsupport@gmail.com?subject=${subject}&body=${body}`;
           }}
           disabled={loading || !userEmail}
           className={`btn-press inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0F4C3A] px-5 py-3 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${
@@ -147,12 +152,31 @@ export function UpgradeModal({
           {loading ? 'Sending…' : 'Send Payment Proof'}
         </button>
 
-        <p className="mt-4 text-xs text-center text-slate-500">
-          Already paid? Check your email for activation or contact{' '}
-          <a href="mailto:zyrobillsupport@gmail.com" className="text-[#0F4C3A] underline underline-offset-2 hover:text-[#093327]">
-            zyrobillsupport@gmail.com
-          </a>
-        </p>
+        <div className="mt-4 flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              navigator.clipboard.writeText('zyrobillsupport@gmail.com').then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              });
+            }}
+            className={`btn-press inline-flex items-center gap-2 rounded-full border border-[#C8D6CE] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-[#F4F7F6] disabled:opacity-60 ${copied ? 'bg-[#E6F2EC] text-[#0F4C3A] border-[#0F4C3A]' : ''}`}
+          >
+            {copied ? (
+              <span className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-[#0F4C3A]" />
+                Copied!
+              </span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <Copy className="h-4 w-4" />
+                Copy zyrobillsupport@gmail.com
+              </span>
+            )}
+          </button>
+        </div>
       </section>
     </div>
   );

@@ -165,22 +165,9 @@ export function PricingPage({
                   {plan.action}
                   <ArrowRight className="h-4 w-4" />
                 </button>
-              </article>
-            );
-          })}
-        </div>
-
-        <div className="mt-10 rounded-xl border border-[#0F4C3A]/20 bg-[#E6F2EC] p-6 sm:p-8">
-          <p className="text-sm leading-relaxed text-slate-600">
-            <strong>Non-refundable.</strong> Cancel anytime before the next billing cycle.{' '}
-            <a
-              href="/refund"
-              className="text-[#0F4C3A] underline underline-offset-2 hover:text-[#093327]"
-            >
-              Read our Cancellation &amp; No-Refund Policy
-            </a>
-            .
-          </p>
+                </article>
+              );
+            })}
         </div>
       </section>
     </div>
