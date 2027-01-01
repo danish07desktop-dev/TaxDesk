@@ -71,7 +71,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
   const zoomButtonModes = ['fit', '100', '115'] as const;
 
   const zoomButtons = (
-    <div className="flex items-center gap-1 mb-3 text-xs">
+    <div className="no-print flex items-center gap-1 mb-3 text-xs">
       {zoomButtonModes.map((mode) => {
         const active = previewScale === mode;
         return (
@@ -106,6 +106,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
     return (
       <div className="relative w-full">
         {zoomButtons}
+        <div id="invoice-print-root" className="print-invoice-only">
           <article
             id="invoice-print-area"
             className="a4-paper mx-auto p-6 sm:p-7 text-[#13221C] text-[10.5px]"
@@ -432,6 +433,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
           <span>Computer-generated GST invoice</span>
         </div>
       </article>
+        </div>
     </div>
   );
 }
@@ -443,6 +445,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
     return (
       <div className="relative w-full">
         {zoomButtons}
+        <div id="invoice-print-root" className="print-invoice-only">
           <article
             id="invoice-print-area"
             className="a4-paper mx-auto p-7 sm:p-10 text-[#13221C]"
@@ -663,6 +666,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
           {showWatermark && <span className="font-body">Made with ZyroBill</span>}
         </div>
       </article>
+        </div>
     </div>
   );
 }
@@ -673,6 +677,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
   return (
     <div className="relative w-full">
       {zoomButtons}
+      <div id="invoice-print-root" className="print-invoice-only">
           <article
             id="invoice-print-area"
             className="a4-paper mx-auto p-6 sm:p-8 text-[#13221C]"
@@ -1128,6 +1133,7 @@ export function InvoicePreview({ invoice, totals, templateOverride, isProActive 
         </div>
         </div>
       </article>
+      </div>
     </div>
   );
 }

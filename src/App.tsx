@@ -822,17 +822,26 @@ export function App() {
     const safeClient = (invoice.client.company || invoice.client.name || '').replace(/[^\w-]+/g, '_');
     document.title = safeClient ? `${safeInvNo}_${safeClient}_ZyroBill` : `${safeInvNo}_ZyroBill`;
 
+    const printInvoice = () => {
+      try {
+        if (!document.getElementById('invoice-print-root')) {
+          throw new Error('Invoice preview is not ready to print.');
+        }
+        window.print();
+        window.setTimeout(() => {
+          document.title = prevTitle;
+        }, 300);
+      } catch (error) {
+        document.title = prevTitle;
+        notify(error instanceof Error ? error.message : 'Could not open the print dialog.', 'amber');
+      }
+    };
+
     if (route !== '/invoices') {
       navigate('/invoices');
-      window.setTimeout(() => {
-        window.print();
-        document.title = prevTitle;
-      }, 180);
+      window.setTimeout(printInvoice, 180);
     } else {
-      window.print();
-      window.setTimeout(() => {
-        document.title = prevTitle;
-      }, 300);
+      printInvoice();
     }
   };
 
