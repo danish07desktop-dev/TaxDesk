@@ -248,7 +248,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email text not null,
   plan text not null default 'free' check (plan in ('free', 'pro', 'business')),
-  plan_status text not null default 'active' check (plan_status in ('active', 'past_due', 'canceled', 'incomplete')),
+  plan_status text not null default 'incomplete' check (plan_status in ('active', 'past_due', 'canceled', 'incomplete')),
   valid_until timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -257,8 +257,11 @@ create table if not exists public.profiles (
 alter table public.profiles enable row level security;
 
 alter table public.profiles
-  add column if not exists plan_status text not null default 'active' check (plan_status in ('active', 'past_due', 'canceled', 'incomplete')),
+  add column if not exists plan_status text not null default 'incomplete' check (plan_status in ('active', 'past_due', 'canceled', 'incomplete')),
   add column if not exists valid_until timestamptz;
+
+alter table public.profiles
+  alter column plan_status set default 'incomplete';
 
 drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own"
@@ -270,8 +273,27 @@ grant select on public.profiles to authenticated;
 drop policy if exists "profiles_insert_own" on public.profiles;
 create policy "profiles_insert_own"
   on public.profiles for insert to authenticated
-  with check (auth.uid() = id);
+  with check (
+    auth.uid() = id
+    and plan = 'free'
+    and plan_status = 'incomplete'
+    and valid_until is null
+  );
 
+drop policy if exists "profiles_insert_entitlement_guard" on public.profiles;
+create policy "profiles_insert_entitlement_guard"
+  on public.profiles as restrictive for insert to authenticated
+  with check (
+    auth.uid() = id
+    and plan = 'free'
+    and plan_status = 'incomplete'
+    and valid_until is null
+  );
+
+drop policy if exists "profiles_update_own" on public.profiles;
+revoke insert, update on public.profiles from public, anon;
+revoke update on public.profiles from authenticated;
+revoke update (plan, plan_status, valid_until) on public.profiles from authenticated, anon;
 grant insert on public.profiles to authenticated;
 
 create table if not exists public.rate_calculations (
@@ -334,7 +356,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  account_plan text;
+  has_active_paid_plan boolean;
   saved_count bigint;
 begin
   if auth.uid() is null or new.user_id <> auth.uid() then
@@ -345,12 +367,15 @@ begin
     pg_catalog.hashtextextended(new.user_id::text, 0)
   );
 
-  select p.plan::text
-    into account_plan
+  select
+    p.plan in ('pro', 'business')
+    and p.plan_status = 'active'
+    and (p.valid_until is null or p.valid_until > now())
+    into has_active_paid_plan
     from public.profiles p
     where p.id = new.user_id;
 
-  if account_plan in ('pro', 'business') then
+  if coalesce(has_active_paid_plan, false) then
     return new;
   end if;
 
