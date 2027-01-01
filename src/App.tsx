@@ -1,20 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState, Suspense } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { Footer } from './components/Footer';
 import { AuthModal, type AuthMode } from './components/AuthModal';
-import { GuidesPage } from './components/GuidesPage';
 import { HomePage } from './components/HomePage';
-import { InvoiceStudio } from './components/InvoiceStudio';
-import { LegalPage } from './components/LegalPage';
-import { LeadsPage } from './components/LeadsPage';
 import { Navbar } from './components/Navbar';
-import { PrivacyPage } from './components/PrivacyPage';
-import { TermsPage } from './components/TermsPage';
-import { RefundPage } from './components/RefundPage';
-import { ContactPage } from './components/ContactPage';
-import { PricingPage } from './components/PricingPage';
 import { ProFeatureModal } from './components/ProFeatureModal';
-import { RateCalculator } from './components/RateCalculator';
 import { UpgradeModal } from './components/UpgradeModal';
 import { Toast, type ToastMessage } from './components/Toast';
 import { createBlankInvoice, createSampleInvoice } from './data/indiaTaxData';
@@ -50,17 +40,38 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 const VALID_ROUTES: AppRoute[] = [
   '/',
   '/invoices',
+  '/cashflow',
   '/rate-calculator',
   '/guides',
   '/pricing',
   '/leads',
+  '/privacy',
   '/privacy-policy',
+  '/terms',
   '/terms-of-service',
   '/reset-password',
 ];
 
 type WorkspaceStatus = 'loading' | 'ready' | 'error' | 'import-pending';
 const FREE_INVOICE_LIMIT = 5;
+
+const InvoiceStudio = lazy(() => import('./components/InvoiceStudio').then((module) => ({ default: module.InvoiceStudio })));
+const CashflowWorkspace = lazy(() => import('./components/CashflowWorkspace').then((module) => ({ default: module.CashflowWorkspace })));
+const RateCalculator = lazy(() => import('./components/RateCalculator').then((module) => ({ default: module.RateCalculator })));
+const GuidesPage = lazy(() => import('./components/GuidesPage').then((module) => ({ default: module.GuidesPage })));
+const PricingPage = lazy(() => import('./components/PricingPage').then((module) => ({ default: module.PricingPage })));
+const PrivacyPage = lazy(() => import('./components/PrivacyPage').then((module) => ({ default: module.PrivacyPage })));
+const TermsPage = lazy(() => import('./components/TermsPage').then((module) => ({ default: module.TermsPage })));
+const ContactPage = lazy(() => import('./components/ContactPage').then((module) => ({ default: module.ContactPage })));
+const LeadsPage = lazy(() => import('./components/LeadsPage').then((module) => ({ default: module.LeadsPage })));
+
+function RouteFallback() {
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <p className="text-sm text-slate-600">Loading…</p>
+    </div>
+  );
+}
 
 const DEFAULT_RATE_INPUTS: RateCalculatorInputs = {
   desiredTakeHome: 150000,
@@ -126,10 +137,38 @@ function isFreePlanLimitError(error: unknown): boolean {
   return false;
 }
 
+function isLikelyNetworkError(message: string | null): boolean {
+  if (!message) return false;
+  return /fetch failed|network|failed to fetch|timed out|timeout|econn|socket|offline/i.test(message);
+}
+
+function normalizeRoutePath(pathname: string): string {
+  if (pathname === '/') return '/';
+  const trimmed = pathname.replace(/\/+$/, '');
+  return trimmed.length > 0 ? trimmed : '/';
+}
+
+function replaceRoutePath(nextPath: string) {
+  window.history.replaceState({}, '', nextPath + window.location.search + window.location.hash);
+}
+
 function readInitialRoute(): AppRoute {
   if (typeof window === 'undefined') return '/';
-  const path = window.location.pathname as AppRoute;
-  if (VALID_ROUTES.includes(path)) return path;
+  const pathname = window.location.pathname;
+  const normalizedPath = normalizeRoutePath(pathname);
+
+  if (normalizedPath === '/refund-policy' || normalizedPath === '/refund') {
+    replaceRoutePath('/terms');
+    return '/terms';
+  }
+
+  const path = normalizedPath as AppRoute;
+  if (VALID_ROUTES.includes(path)) {
+    if (path !== pathname) {
+      replaceRoutePath(path);
+    }
+    return path;
+  }
   return '/';
 }
 
@@ -143,10 +182,12 @@ export function App() {
     readInitialRoute() === '/reset-password' ? 'reset' : null
   );
   const [authUser, setAuthUser] = useState<User | null>(null);
-  const [authProfile, setAuthProfile] = useState<UserProfile | null>(null);
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [profileError, setProfileError] = useState<string | null>(null);
-  const [authReady, setAuthReady] = useState(false);
+  const [profileState, setProfileState] = useState<{
+    userId: string;
+    profile: UserProfile | null;
+    error: string | null;
+  } | null>(null);
+  const [authReady, setAuthReady] = useState(() => getSupabaseClient() === null);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSuccessMessage, setAuthSuccessMessage] = useState<string | null>(null);
@@ -189,18 +230,26 @@ export function App() {
   const invoiceSaveSequenceRef = useRef(0);
   const rateSaveSequenceRef = useRef(0);
   const workspaceSnapshotRef = useRef({ invoice, drafts, rateInputs });
+  const invoiceDirtyRef = useRef(invoiceDirty);
+  const rateInputsDirtyRef = useRef(rateInputsDirty);
+  const workspaceOwnerIdRef = useRef(workspaceOwnerId);
 
   const [pendingAuthAction, setPendingAuthActionState] = useState<PendingAuthAction | null>(null);
   const pendingExecutedRef = useRef(false);
+  const [cloudNoticeDismissed, setCloudNoticeDismissed] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const signOutIntentRef = useRef(false);
 
   const totals = useMemo(() => calculateInvoiceTotals(invoice), [invoice]);
   const supabase = useMemo(() => getSupabaseClient(), []);
   const supabaseConfigurationError = getSupabaseConfigurationError();
   const authUserId = authUser?.id ?? null;
-  const currentProfile =
-    authUser !== null && authProfile !== null && authProfile.id === authUser.id ? authProfile : null;
-  const { isPro, isProActive } = usePlan(currentProfile ?? null);
-  const unlimitedPlan = isPro;
+  const authUserIdRef = useRef<string | null>(authUserId);
+  const currentProfile = authUserId && profileState?.userId === authUserId ? profileState.profile : null;
+  const profileLoading = Boolean(authUserId && profileState?.userId !== authUserId);
+  const profileError = authUserId && profileState?.userId === authUserId ? profileState.error : null;
+  const { isProActive } = usePlan(currentProfile ?? null);
+  const unlimitedPlan = isProActive;
   const savedInvoiceCount = drafts.length + Number(hasSavedInvoice);
   const atFreePlanLimit = !unlimitedPlan && savedInvoiceCount >= FREE_INVOICE_LIMIT;
 
@@ -296,6 +345,39 @@ export function App() {
       setHasWorkspaceChanges(true);
     }
   }, [authUserId]);
+
+  const persistPrimaryInvoicePayment = useCallback(async (
+    invoiceKey: string,
+    amountPaid: number,
+    status: InvoiceData['status'],
+    paidAt?: string,
+  ) => {
+    if (!authUserId || !hasSavedInvoice || invoiceDirty || invoice.id !== invoiceKey) {
+      throw new Error('The saved invoice changed before its payment status could be updated.');
+    }
+
+    const updatedInvoice: InvoiceData = {
+      ...invoice,
+      amountPaid,
+      status,
+      paidAt,
+      updatedAt: new Date().toISOString(),
+    };
+    setInvoiceSaveStatus('saving');
+    const operation = invoiceSaveQueueRef.current.then(() => saveCurrentInvoice(authUserId, updatedInvoice));
+    invoiceSaveQueueRef.current = operation.then(() => undefined, () => undefined);
+    try {
+      const saved = await operation;
+      setInvoice(saved);
+      setHasSavedInvoice(true);
+      setInvoiceDirty(false);
+      setInvoiceSaveStatus('saved');
+      setInvoiceSaveError(null);
+    } catch (error) {
+      setInvoiceSaveStatus('idle');
+      throw error;
+    }
+  }, [authUserId, hasSavedInvoice, invoice, invoiceDirty]);
 
   const updateRateInput = useCallback((field: keyof RateCalculatorInputs, value: number) => {
     setRateInputs((previous) => ({ ...previous, [field]: value }));
@@ -409,6 +491,7 @@ export function App() {
   const handleSignOut = useCallback(async () => {
     setAuthLoading(true);
     clearAuthFeedback();
+    signOutIntentRef.current = false;
 
     if (draftSaving) {
       setAuthError('Wait for the draft operation to finish before signing out.');
@@ -449,8 +532,10 @@ export function App() {
         }
       }
 
+      signOutIntentRef.current = true;
       const { error } = await client.auth.signOut();
       if (error) {
+        signOutIntentRef.current = false;
         setAuthError(error.message);
         setAuthMode('login');
         return;
@@ -465,6 +550,7 @@ export function App() {
       setAuthUser(null);
       setAuthMode(null);
     } catch (error) {
+      signOutIntentRef.current = false;
       const message = error instanceof Error
         ? error.message
         : 'Could not save your workspace before signing out.';
@@ -496,10 +582,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) {
-      setAuthReady(true);
-      return;
-    }
+    if (!supabase) return;
 
     let active = true;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -539,23 +622,56 @@ export function App() {
   }, [supabase]);
 
   useEffect(() => {
+    authUserIdRef.current = authUserId;
+  }, [authUserId]);
+
+  useEffect(() => {
     workspaceSnapshotRef.current = { invoice, drafts, rateInputs };
   }, [drafts, invoice, rateInputs]);
+
+  useEffect(() => {
+    invoiceDirtyRef.current = invoiceDirty;
+    rateInputsDirtyRef.current = rateInputsDirty;
+    workspaceOwnerIdRef.current = workspaceOwnerId;
+  }, [invoiceDirty, rateInputsDirty, workspaceOwnerId]);
 
   useEffect(() => {
     if (!authReady) return;
     let active = true;
 
-    setWorkspaceError(null);
-    setImportError(null);
-    setPendingImport(null);
-    setInvoiceDirty(false);
-    setRateInputsDirty(false);
-    setInvoiceSaveStatus('idle');
-    setRateSaveStatus('idle');
-
     if (!authUserId) {
-      applyLoadedWorkspace(null, { invoice: null, drafts: [], rateInputs: null });
+      const unsaved = invoiceDirtyRef.current || rateInputsDirtyRef.current || guestWorkspaceEditedRef.current;
+      const hadOwner = workspaceOwnerIdRef.current !== null;
+
+      if (unsaved) {
+        if (hadOwner && !signOutIntentRef.current) {
+          // Unexpected sign-out or session expiry: keep in-memory edits and
+          // re-arm the guest import so a re-sign-in can recover them.
+          guestWorkspaceEditedRef.current = true;
+          guestInvoiceChangedRef.current = invoiceDirtyRef.current;
+          guestRateInputsChangedRef.current = rateInputsDirtyRef.current;
+          guestDraftsChangedRef.current = false;
+          setSessionExpired(true);
+        }
+        startTransition(() => {
+          setPendingImport(null);
+          setImportError(null);
+          setWorkspaceOwnerId(null);
+          setWorkspaceStatus('ready');
+        });
+        return () => {
+          active = false;
+        };
+      }
+
+      signOutIntentRef.current = false;
+      startTransition(() => {
+        setSessionExpired(false);
+        setWorkspaceError(null);
+        setImportError(null);
+        setPendingImport(null);
+        applyLoadedWorkspace(null, { invoice: null, drafts: [], rateInputs: null });
+      });
       return () => {
         active = false;
       };
@@ -571,8 +687,18 @@ export function App() {
         }
       : null;
 
-    setWorkspaceOwnerId(authUserId);
-    setWorkspaceStatus('loading');
+    startTransition(() => {
+      setSessionExpired(false);
+      setWorkspaceError(null);
+      setImportError(null);
+      setPendingImport(null);
+      setInvoiceDirty(false);
+      setRateInputsDirty(false);
+      setInvoiceSaveStatus('idle');
+      setRateSaveStatus('idle');
+      setWorkspaceOwnerId(authUserId);
+      setWorkspaceStatus('loading');
+    });
 
     void Promise.all([
       readCurrentInvoice(authUserId),
@@ -621,29 +747,19 @@ export function App() {
   }, [applyLoadedWorkspace, authReady, authUserId, workspaceRetry]);
 
   useEffect(() => {
-    if (!authUser) {
-      setAuthProfile(null);
-      setProfileLoading(false);
-      setProfileError(null);
-      return;
-    }
-
+    if (!authUser) return;
     let active = true;
-    setAuthProfile((profile) => profile?.id === authUser.id ? profile : null);
-    setProfileLoading(true);
-    setProfileError(null);
-
     void fetchUserProfile(authUser.id)
       .then((profile) => {
-        if (active) setAuthProfile(profile);
+        if (active) setProfileState({ userId: authUser.id, profile, error: null });
       })
       .catch((error: unknown) => {
         if (!active) return;
-        setAuthProfile(null);
-        setProfileError(error instanceof Error ? error.message : 'Could not load your profile.');
-      })
-      .finally(() => {
-        if (active) setProfileLoading(false);
+        setProfileState({
+          userId: authUser.id,
+          profile: null,
+          error: error instanceof Error ? error.message : 'Could not load your profile.',
+        });
       });
 
     return () => {
@@ -667,14 +783,18 @@ export function App() {
       typeof pending.payload === 'object' &&
       'meta' in pending.payload
     ) {
-      setInvoice(pending.payload as InvoiceData);
-      setInvoiceDirty(true);
-      setInvoiceSaveStatus('idle');
-      setInvoiceSaveError(null);
+      startTransition(() => {
+        setInvoice(pending.payload as InvoiceData);
+        setInvoiceDirty(true);
+        setInvoiceSaveStatus('idle');
+        setInvoiceSaveError(null);
+      });
     }
 
-    setPendingAuthActionState(pending);
-    notify('Signed in — restoring your pending action…', 'success');
+    startTransition(() => {
+      setPendingAuthActionState(pending);
+      notify('Signed in — restoring your pending action…', 'success');
+    });
 
     // Clear sessionStorage intent; child components will execute via their own effects
     clearPendingAuthAction();
@@ -690,17 +810,19 @@ export function App() {
     ) return;
 
     if (!hasSavedInvoice && !unlimitedPlan && savedInvoiceCount >= FREE_INVOICE_LIMIT) {
-      setPlanLimitReached(true);
+      startTransition(() => setPlanLimitReached(true));
       return;
     }
 
     const snapshot = invoice;
     const sequence = ++invoiceSaveSequenceRef.current;
     let active = true;
-    setInvoiceSaveStatus('saving');
+    startTransition(() => setInvoiceSaveStatus('saving'));
     const timer = window.setTimeout(() => {
+      const owner = authUserId;
       const operation = invoiceSaveQueueRef.current.then(async () => {
-        await saveCurrentInvoice(authUserId, snapshot);
+        if (authUserIdRef.current !== owner) return;
+        await saveCurrentInvoice(owner, snapshot);
       });
       invoiceSaveQueueRef.current = operation.catch(() => undefined);
       void operation.then(
@@ -756,10 +878,12 @@ export function App() {
     const snapshot = rateInputs;
     const sequence = ++rateSaveSequenceRef.current;
     let active = true;
-    setRateSaveStatus('saving');
+    startTransition(() => setRateSaveStatus('saving'));
     const timer = window.setTimeout(() => {
+      const owner = authUserId;
       const operation = rateSaveQueueRef.current.then(async () => {
-        await saveRateCalculation(authUserId, snapshot);
+        if (authUserIdRef.current !== owner) return;
+        await saveRateCalculation(owner, snapshot);
       });
       rateSaveQueueRef.current = operation.catch(() => undefined);
       void operation.then(
@@ -876,7 +1000,7 @@ export function App() {
         data: summary.data,
       };
       const saved = await createInvoiceDraft(authUserId, payload);
-      setDrafts((previous) => [saved, ...previous].slice(0, 15));
+      setDrafts((previous) => [saved, ...previous]);
       notify(`Saved draft ${saved.invoiceNumber} to your account`, 'success');
     } catch (error) {
       if (isFreePlanLimitError(error)) {
@@ -902,7 +1026,7 @@ export function App() {
   };
 
   const handleGenerateNextInvoice = async (source: SavedDraftSummary) => {
-    if (!isPro) {
+    if (!isProActive) {
       requireProFeature('Recurring invoice automation');
       return;
     }
@@ -955,10 +1079,10 @@ export function App() {
             updatedAt: summary.updatedAt,
             data: summary.data,
           });
-          setDrafts((previous) => [saved, ...previous].slice(0, 15));
+          setDrafts((previous) => [saved, ...previous]);
           generatedNumber = saved.invoiceNumber;
         } else {
-          setDrafts((previous) => [summary, ...previous].slice(0, 15));
+          setDrafts((previous) => [summary, ...previous]);
           guestWorkspaceEditedRef.current = true;
           guestDraftsChangedRef.current = true;
           setHasWorkspaceChanges(true);
@@ -1465,9 +1589,16 @@ export function App() {
             </p>
           )}
           {planLimitReached && !unlimitedPlan && (
-            <p role="status" className="mt-3 rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-4 py-3 text-sm leading-relaxed text-[#0B3B2E]">
-              Free plan limit reached: up to {FREE_INVOICE_LIMIT} saved invoices and drafts. Upgrades are coming soon.
-            </p>
+            <div role="status" className="mt-3 rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-4 py-3 text-sm leading-relaxed text-[#0B3B2E]">
+              Free plan limit reached: up to {FREE_INVOICE_LIMIT} saved invoices and drafts (combined). Upgrade to Pro to continue.
+              <button
+                type="button"
+                onClick={() => navigate('/pricing')}
+                className="mt-3 rounded-full border border-[#0F4C3A]/25 bg-white px-4 py-2 text-sm font-semibold text-[#0F4C3A] hover:bg-[#E6F2EC]"
+              >
+                See plans
+              </button>
+            </div>
           )}
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <button
@@ -1511,9 +1642,18 @@ export function App() {
   );
 
   const renderPlanLimitNotice = () => planLimitReached && !unlimitedPlan ? (
-    <p role="status" className="mb-5 rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-4 py-3 text-sm leading-relaxed text-[#0B3B2E]">
-      Free plan limit reached: up to {FREE_INVOICE_LIMIT} saved invoices and drafts. Upgrades are coming soon.
-    </p>
+    <div role="status" className="mb-5 rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-4 py-3 text-sm leading-relaxed text-[#0B3B2E]">
+      <p>
+        Free plan limit reached: up to {FREE_INVOICE_LIMIT} saved invoices and drafts (combined). Upgrade to Pro to continue.
+      </p>
+      <button
+        type="button"
+        onClick={() => navigate('/pricing')}
+        className="mt-2 rounded-full border border-[#0F4C3A]/25 bg-white px-4 py-2 text-sm font-semibold text-[#0F4C3A] hover:bg-[#E6F2EC]"
+      >
+        See plans
+      </button>
+    </div>
   ) : null;
 
   const renderInvoiceSaveStatus = () => {
@@ -1541,6 +1681,9 @@ export function App() {
     return null;
   };
 
+  const cloudConfigMissing = supabase === null;
+  const showCloudBanner = (cloudConfigMissing || (workspaceStatus === 'error' && isLikelyNetworkError(workspaceError))) && !cloudNoticeDismissed;
+
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
@@ -1550,6 +1693,8 @@ export function App() {
         onOpenAuth={openAuthModal}
         userEmail={currentProfile?.email ?? authUser?.email ?? null}
         userPlan={currentProfile?.plan ?? null}
+        planIsActive={isProActive}
+        planValidUntil={currentProfile?.valid_until ?? null}
         profileLoading={profileLoading}
         profileError={profileError}
         authReady={authReady}
@@ -1557,7 +1702,55 @@ export function App() {
         onSignOut={handleSignOut}
       />
 
+      {showCloudBanner && (
+        <div role="alert" className="no-print border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="mx-auto flex max-w-[1400px] items-start justify-between gap-3">
+            <div>
+              <p className="font-semibold">Cloud unavailable — edits stay in this browser.</p>
+              <p className="mt-1">
+                Sign-in, saving invoices/payments, and cloud sync need a working connection. Your work stays in this browser and is not lost.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCloudNoticeDismissed(true)}
+              aria-label="Dismiss cloud unavailable notice"
+              className="shrink-0 rounded-full border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {sessionExpired && (
+        <div role="alert" className="no-print border-b border-[#CFE5DA] bg-[#E6F2EC] px-4 py-3 text-sm text-[#0B3B2E]">
+          <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3">
+            <p>
+              Your session expired. Your unsaved changes are kept in this browser. Sign in again to save them, or continue as a guest.
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className="rounded-full bg-[#0F4C3A] px-4 py-2 text-sm font-semibold text-white hover:bg-[#093327]"
+              >
+                Sign in again
+              </button>
+              <button
+                type="button"
+                onClick={() => setSessionExpired(false)}
+                className="rounded-full border border-[#0F4C3A]/25 bg-white px-4 py-2 text-sm font-semibold text-[#0F4C3A] hover:bg-[#E6F2EC]"
+              >
+                Continue as Guest
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main className="flex-1">
+        <Suspense fallback={<RouteFallback />}>
         {route === '/' && (
           <HomePage onNavigate={navigate} onLaunchWithTaxMode={handleLaunchWithTaxMode} />
         )}
@@ -1582,7 +1775,7 @@ export function App() {
                 onLoadDraft={handleLoadDraft}
                 onGenerateNextInvoice={(draft) => void handleGenerateNextInvoice(draft)}
                 onDeleteDraft={(id) => void handleDeleteDraft(id)}
-                onUpdateDraftPayment={(id, status, amountPaid) => void handleUpdateDraftPayment(id, status, amountPaid)}
+                onUpdateDraftPayment={(id, status, amountPaid) => handleUpdateDraftPayment(id, status, amountPaid)}
                 onCopyWhatsApp={handleCopyWhatsApp}
                 onRecordReminder={(entry) => void handleRecordReminder(entry)}
                 onClearForm={handleClearForm}
@@ -1598,6 +1791,29 @@ export function App() {
                 isProActive={isProActive}
               />
             </div>
+          </ErrorBoundary>
+        ) : (
+          <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
+        ))}
+        {route === '/cashflow' && (workspaceReady ? (
+          <ErrorBoundary>
+            <CashflowWorkspace
+              key={authUserId ?? 'guest'}
+              userId={authUserId}
+              invoice={invoice}
+              drafts={drafts}
+              hasSavedInvoice={hasSavedInvoice}
+              invoiceDirty={invoiceDirty}
+              onChangeInvoice={updateInvoice}
+              onNavigateToInvoice={() => navigate('/invoices')}
+              onNavigateToLeads={() => navigate('/leads')}
+              onPersistPrimaryInvoicePayment={persistPrimaryInvoicePayment}
+              onRequireAuth={() => {
+                openAuthModal('login');
+                return false;
+              }}
+              onNotify={notify}
+            />
           </ErrorBoundary>
         ) : (
           <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
@@ -1628,17 +1844,17 @@ export function App() {
             isProActive={isProActive}
           />
         )}
-        {route === '/privacy-policy' && <LegalPage document="privacy" onNavigate={navigate} />}
-        {route === '/terms-of-service' && <LegalPage document="terms" onNavigate={navigate} />}
+        {route === '/privacy-policy' && <PrivacyPage onNavigate={navigate} />}
+        {route === '/terms-of-service' && <TermsPage onNavigate={navigate} />}
         {route === '/privacy' && <PrivacyPage onNavigate={navigate} />}
         {route === '/terms' && <TermsPage onNavigate={navigate} />}
-        {route === '/refund' && <RefundPage onNavigate={navigate} />}
         {route === '/contact' && <ContactPage onNavigate={navigate} />}
         {route === '/leads' && (workspaceReady ? (
           <LeadsPage onNavigate={navigate} onNotify={notify} onConvertLead={handleConvertLead} userId={authUserId} requireAuth={requireAuth} pendingAuthAction={pendingAuthAction} onClearPendingAuth={() => setPendingAuthActionState(null)} />
         ) : (
           <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">{renderWorkspaceStatus()}</div>
         ))}
+        </Suspense>
       </main>
 
       <Footer onNavigate={navigate} />

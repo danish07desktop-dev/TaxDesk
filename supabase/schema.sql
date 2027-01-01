@@ -495,3 +495,191 @@ create policy "rate_calculations_delete_own"
 grant select, insert, update, delete on public.invoices to authenticated;
 grant select, insert, update, delete on public.invoice_drafts to authenticated;
 grant select, insert, update, delete on public.rate_calculations to authenticated;
+
+create table if not exists public.payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  invoice_key text not null,
+  invoice_number text not null default '',
+  client_label text not null default '',
+  currency text not null check (currency in ('INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'CAD', 'AUD', 'JPY', 'CHF', 'SAR')),
+  amount numeric not null check (amount > 0),
+  payment_date date not null,
+  method text not null check (method in ('Bank transfer', 'UPI', 'Cash', 'Card', 'Other')),
+  reference text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists payments_user_date_idx
+  on public.payments (user_id, payment_date desc);
+create index if not exists payments_user_invoice_idx
+  on public.payments (user_id, invoice_key, payment_date desc);
+
+insert into public.payments (
+  user_id, invoice_key, invoice_number, client_label, currency, amount, payment_date, method, reference
+)
+select
+  i.user_id,
+  coalesce(i.data->>'id', i.id::text),
+  coalesce(i.data->'meta'->>'invoiceNumber', ''),
+  coalesce(nullif(i.data->'client'->>'company', ''), i.data->'client'->>'name', ''),
+  case when i.data->'meta'->>'currency' in ('INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'CAD', 'AUD', 'JPY', 'CHF', 'SAR')
+    then i.data->'meta'->>'currency' else 'INR' end,
+  greatest(i.amount_paid, i.advance_received),
+  coalesce(i.paid_at, i.created_at::date),
+  'Other',
+  'Previously recorded balance'
+from public.invoices i
+where greatest(i.amount_paid, i.advance_received) > 0
+  and not exists (
+    select 1 from public.payments p
+    where p.user_id = i.user_id
+      and p.invoice_key = coalesce(i.data->>'id', i.id::text)
+      and p.reference = 'Previously recorded balance'
+  );
+
+insert into public.payments (
+  user_id, invoice_key, invoice_number, client_label, currency, amount, payment_date, method, reference
+)
+select
+  d.user_id,
+  coalesce(d.data->>'id', d.id::text),
+  d.invoice_number,
+  d.client_label,
+  d.currency,
+  greatest(d.amount_paid, d.advance_received),
+  coalesce(d.paid_at, d.created_at::date),
+  'Other',
+  'Previously recorded balance'
+from public.invoice_drafts d
+where greatest(d.amount_paid, d.advance_received) > 0
+  and not exists (
+    select 1 from public.payments p
+    where p.user_id = d.user_id
+      and p.invoice_key = coalesce(d.data->>'id', d.id::text)
+      and p.reference = 'Previously recorded balance'
+  );
+
+alter table public.payments enable row level security;
+drop policy if exists "payments_select_own" on public.payments;
+create policy "payments_select_own"
+  on public.payments for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "payments_insert_own" on public.payments;
+create policy "payments_insert_own"
+  on public.payments for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "payments_update_own" on public.payments;
+create policy "payments_update_own"
+  on public.payments for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "payments_delete_own" on public.payments;
+create policy "payments_delete_own"
+  on public.payments for delete to authenticated using (auth.uid() = user_id);
+grant select, insert, update, delete on public.payments to authenticated;
+
+create table if not exists public.expenses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  title text not null,
+  category text not null,
+  amount numeric not null check (amount > 0),
+  expense_date date not null,
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists expenses_user_date_idx
+  on public.expenses (user_id, expense_date desc);
+alter table public.expenses enable row level security;
+drop policy if exists "expenses_select_own" on public.expenses;
+create policy "expenses_select_own"
+  on public.expenses for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "expenses_insert_own" on public.expenses;
+create policy "expenses_insert_own"
+  on public.expenses for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "expenses_update_own" on public.expenses;
+create policy "expenses_update_own"
+  on public.expenses for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "expenses_delete_own" on public.expenses;
+create policy "expenses_delete_own"
+  on public.expenses for delete to authenticated using (auth.uid() = user_id);
+grant select, insert, update, delete on public.expenses to authenticated;
+
+create or replace trigger expenses_set_updated_at
+before update on public.expenses
+for each row execute function public.set_updated_at();
+
+create table if not exists public.business_profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  business_type text check (business_type in ('freelancer', 'small_business', 'agency')),
+  ledger_acknowledged_at timestamptz,
+  business_name text not null default '',
+  logo_base64 text not null default '',
+  address text not null default '',
+  gstin text not null default '',
+  pan text not null default '',
+  bank_details text not null default '',
+  upi_id text not null default '',
+  default_state text not null default '',
+  default_currency text not null default 'INR'
+    check (default_currency in ('INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'CAD', 'AUD', 'JPY', 'CHF', 'SAR')),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.business_profiles
+  add column if not exists business_type text
+    check (business_type in ('freelancer', 'small_business', 'agency'));
+alter table public.business_profiles
+  add column if not exists ledger_acknowledged_at timestamptz;
+
+alter table public.business_profiles enable row level security;
+drop policy if exists "business_profiles_select_own" on public.business_profiles;
+create policy "business_profiles_select_own"
+  on public.business_profiles for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "business_profiles_insert_own" on public.business_profiles;
+create policy "business_profiles_insert_own"
+  on public.business_profiles for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "business_profiles_update_own" on public.business_profiles;
+create policy "business_profiles_update_own"
+  on public.business_profiles for update to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.business_profiles to authenticated;
+
+-- Phase 6B: automatic profile provisioning (idempotent; keep in sync with
+-- supabase/migrations/20270101180000_profile_provisioning.sql).
+-- Safe defaults only: free / incomplete / valid_until NULL. Never grants Pro
+-- or Business and never updates an existing profile.
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, email, plan, plan_status)
+  values (new.id, coalesce(new.email, ''), 'free', 'incomplete')
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+revoke execute on function public.handle_new_user() from public;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row
+  execute function public.handle_new_user();
+
+insert into public.profiles (id, email, plan, plan_status)
+select u.id, coalesce(u.email, ''), 'free', 'incomplete'
+from auth.users u
+where not exists (
+  select 1
+  from public.profiles p
+  where p.id = u.id
+)
+on conflict (id) do nothing;

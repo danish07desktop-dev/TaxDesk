@@ -64,22 +64,22 @@ export function Footer({ onNavigate }: FooterProps) {
 
           <div className="md:col-span-4 space-y-2.5">
             <div className="font-body text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-              ZyroBill Pro Roadmap
+              ZyroBill Pro includes
             </div>
             <ul className="space-y-2 text-[13px] font-medium text-slate-700">
               <li>
                 <button type="button" onClick={() => onNavigate('/pricing')} className="hover:text-[#0B3B2E] cursor-pointer">
-                  Remove watermark &amp; custom domain
+                  Remove watermark from PDFs
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => onNavigate('/pricing')} className="hover:text-[#0B3B2E] cursor-pointer">
-                  One-click CA CSV / GSTR-1 Export
+                  Unlimited invoices and leads
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => onNavigate('/pricing')} className="hover:text-[#0B3B2E] cursor-pointer">
-                  Saved Clients &amp; Recurring Retainers
+                  Email support
                 </button>
               </li>
             </ul>
@@ -105,20 +105,13 @@ export function Footer({ onNavigate }: FooterProps) {
             </button>
             <button
               type="button"
-              onClick={() => onNavigate('/refund')}
-              className="hover:text-[#0B3B2E]"
-            >
-              Cancellation Policy
-            </button>
-            <button
-              type="button"
               onClick={() => onNavigate('/contact')}
               className="hover:text-[#0B3B2E]"
             >
               Contact
             </button>
           </nav>
-          <span className="font-body text-xs">Supabase account storage • Guest session only</span>
+          <span className="font-body text-xs">Supabase account storage • Guest edits stay in this tab</span>
         </div>
       </div>
     </footer>

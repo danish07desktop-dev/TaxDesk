@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, Edit2, ChevronRight, ArrowRight } from 'lucide-react';
 import type { Lead, LeadPayload, LeadStage } from '../types/leads';
 import type { AppRoute } from '../types/invoice';
@@ -32,64 +32,87 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, require
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<LeadPayload>(BLANK_LEAD);
   const [stageFilter, setStageFilter] = useState<LeadStage | 'all'>('all');
-  const [pendingAuthExecuted, setPendingAuthExecuted] = useState(false);
+  const [leadsLoadedForUser, setLeadsLoadedForUser] = useState<string | null>(null);
+  const pendingActionHandledRef = useRef<number | null>(null);
 
   const fetchLeads = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
     setError(null);
     try {
-      const data = await listLeads(userId!);
+      const data = await listLeads(userId);
       setLeads(data);
+      setLeadsLoadedForUser(userId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load leads.');
     } finally {
+      setLeadsLoadedForUser(userId);
       setLoading(false);
     }
   }, [userId]);
 
   useEffect(() => {
-    fetchLeads();
-  }, [fetchLeads, userId]);
+    if (!userId) return;
+    let active = true;
+    void listLeads(userId)
+      .then((data) => {
+        if (!active) return;
+        setLeads(data);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'Could not load leads.');
+      })
+      .finally(() => {
+        if (active) setLeadsLoadedForUser(userId);
+      });
+    return () => { active = false; };
+  }, [userId]);
 
   // Execute pending lead save/delete after sign-in restore
   useEffect(() => {
-    if (!pendingAuthAction || pendingAuthExecuted || !userId) return;
+    if (!pendingAuthAction || pendingActionHandledRef.current === pendingAuthAction.timestamp || !userId) return;
     if (pendingAuthAction.type === 'save_lead') {
       const payload = pendingAuthAction.payload as Partial<LeadPayload> | undefined;
       if (!payload) return;
-      setForm({
-        client_name: payload.client_name ?? '',
-        company_name: payload.company_name ?? '',
-        email: payload.email ?? '',
-        phone: payload.phone ?? '',
-        stage: payload.stage ?? 'New',
-        estimated_value: payload.estimated_value ?? 0,
-        follow_up_date: payload.follow_up_date ?? '',
-        notes: payload.notes ?? '',
+      pendingActionHandledRef.current = pendingAuthAction.timestamp;
+      startTransition(() => {
+        setForm({
+          client_name: payload.client_name ?? '',
+          company_name: payload.company_name ?? '',
+          email: payload.email ?? '',
+          phone: payload.phone ?? '',
+          stage: payload.stage ?? 'New',
+          estimated_value: payload.estimated_value ?? 0,
+          follow_up_date: payload.follow_up_date ?? '',
+          notes: payload.notes ?? '',
+        });
       });
-      setPendingAuthExecuted(true);
       onClearPendingAuth();
     } else if (pendingAuthAction.type === 'delete_lead') {
       const leadId = pendingAuthAction.payload as string | undefined;
       if (!leadId) return;
-      setPendingAuthExecuted(true);
+      pendingActionHandledRef.current = pendingAuthAction.timestamp;
       onClearPendingAuth();
+      let active = true;
       void deleteLead(userId, leadId)
         .then(() => {
+          if (!active) return;
           onNotify('Lead deleted.', 'info');
           void fetchLeads();
         })
-        .catch((err) => {
-          setError(err instanceof Error ? err.message : 'Could not delete the lead.');
+        .catch((err: unknown) => {
+          if (active) setError(err instanceof Error ? err.message : 'Could not delete the lead.');
         });
+      return () => { active = false; };
     }
-  }, [pendingAuthAction, pendingAuthExecuted, userId, onClearPendingAuth, onNotify, fetchLeads, setError]);
+  }, [pendingAuthAction, userId, onClearPendingAuth, onNotify, fetchLeads]);
 
   const filteredLeads = useMemo(() => {
     if (stageFilter === 'all') return leads;
     return leads.filter((lead) => lead.stage === stageFilter);
   }, [leads, stageFilter]);
+  const isLoading = loading || Boolean(userId && leadsLoadedForUser !== userId);
 
   const resetForm = useCallback(() => {
     setForm(BLANK_LEAD);
@@ -419,10 +442,10 @@ export function LeadsPage({ onNavigate, onNotify, onConvertLead, userId, require
           <div className="col-span-full flex justify-end">
             <button
               type="submit"
-              disabled={loading}
+              disabled={isLoading}
               className="btn-press inline-flex items-center gap-2 rounded-full bg-[#0F4C3A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#093327] disabled:opacity-60"
             >
-              {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-transparent" /> : <ArrowRight className="h-4 w-4" />}
+              {isLoading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-transparent" /> : <ArrowRight className="h-4 w-4" />}
               {editingId ? 'Update Lead' : 'Save Lead'}
             </button>
           </div>

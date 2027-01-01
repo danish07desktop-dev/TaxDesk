@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { LoaderCircle, X } from 'lucide-react';
 import type { PendingAuthAction } from '../utils/pendingAuthAction';
 
@@ -31,59 +31,41 @@ export function AuthModal({
   const [displayMode, setDisplayMode] = useState<AuthMode | null>(mode);
   const [isClosing, setIsClosing] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const closeTimerRef = useRef<number | null>(null);
+  const [previousMode, setPreviousMode] = useState(mode);
+
+  if (mode !== previousMode) {
+    setPreviousMode(mode);
+    if (mode) {
+      setDisplayMode(mode);
+      setIsClosing(false);
+      setActiveMode(mode);
+      setValidationError(null);
+    } else if (displayMode) {
+      setIsClosing(true);
+    }
+  }
 
   useEffect(() => {
-    if (!mode) {
-      if (displayMode && closeTimerRef.current === null) {
-        const closeDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180;
-        if (closeDuration === 0) {
-          setDisplayMode(null);
-          setIsClosing(false);
-          return;
-        }
+    if (mode || !displayMode || !isClosing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setTimeout(() => {
+      setDisplayMode(null);
+      setIsClosing(false);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [displayMode, isClosing, mode]);
 
-        setIsClosing(true);
-        closeTimerRef.current = window.setTimeout(() => {
-          closeTimerRef.current = null;
-          setDisplayMode(null);
-          setIsClosing(false);
-        }, closeDuration);
-      }
-
-      return () => {
-        if (closeTimerRef.current !== null) {
-          window.clearTimeout(closeTimerRef.current);
-          closeTimerRef.current = null;
-        }
-      };
-    }
-
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-
-    setDisplayMode(mode);
-    setIsClosing(false);
-    setActiveMode(mode);
-    setValidationError(null);
-
+  useEffect(() => {
+    if (!displayMode) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current);
-        closeTimerRef.current = null;
-      }
     };
-  }, [displayMode, mode, onClose]);
+  }, [displayMode, onClose]);
 
-  if (!displayMode) return null;
+  if (!displayMode || (isClosing && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return null;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -116,7 +98,7 @@ export function AuthModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-modal-title"
-        className={`surface-card relative w-full max-w-md rounded-3xl p-6 shadow-2xl sm:p-8 ${
+        className={`surface-card relative w-full max-w-md rounded-3xl p-6 shadow-2xl max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain sm:p-8 ${
           isClosing ? 'animate-modal-card-out' : 'animate-modal-card-in'
         }`}
       >

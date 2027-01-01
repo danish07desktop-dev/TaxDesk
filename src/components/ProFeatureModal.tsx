@@ -19,7 +19,7 @@ export function ProFeatureModal({ feature, onClose, onViewPlans }: ProFeatureMod
         role="dialog"
         aria-modal="true"
         aria-labelledby="pro-feature-title"
-        className="relative z-10 w-full max-w-md animate-fade-up rounded-2xl border border-[#C8D6CE] bg-white p-6 shadow-2xl"
+        className="relative z-10 w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain animate-fade-up rounded-2xl border border-[#C8D6CE] bg-white p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -43,7 +43,7 @@ export function ProFeatureModal({ feature, onClose, onViewPlans }: ProFeatureMod
           </button>
         </div>
         <p className="mt-4 text-sm leading-relaxed text-slate-600">
-          Pro access is not connected to a payment provider yet. You can review the plans now; upgrades are coming soon.
+          Pro includes watermark removal, unlimited invoices and leads, and email support. Payment is arranged separately via UPI and activated after verification. Review plans to upgrade.
         </p>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button

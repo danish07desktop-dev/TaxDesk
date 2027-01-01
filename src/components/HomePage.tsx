@@ -506,13 +506,13 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
           <div className="max-w-2xl space-y-3">
             <div className="inline-flex items-center gap-1.5 font-body text-[10.5px] uppercase tracking-widest text-[#D6ECE1]">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Free Forever Core · Pro Coming Soon
+              Free Forever Core · Pro Available
             </div>
             <h2 className="font-display text-3xl sm:text-4xl font-medium leading-tight">
-              Need CA CSV exports, saved client directories, and watermark-free PDFs?
+              Need watermark-free PDFs, unlimited invoices, and email support?
             </h2>
             <p className="text-sm text-[#D6ECE1] leading-relaxed">
-              Our client-side Invoice Studio and Rate Lab will always remain free. Explore the upcoming ZyroBill Pro roadmap for studios and high-volume retainers.
+              Your client-side Invoice Studio and Rate Lab remain free. ZyroBill Pro removes the watermark and raises the saved-invoice limit, with email support.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
@@ -521,7 +521,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
               onClick={() => onNavigate('/pricing')}
               className="btn-press inline-flex items-center gap-2 rounded-full border border-[#0F4C3A]/20 bg-white px-6 py-3 text-sm font-semibold text-[#0F4C3A] hover:bg-[#E6F2EC] cursor-pointer"
             >
-              View Pro Roadmap
+              View Pro plans
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

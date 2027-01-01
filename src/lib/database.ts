@@ -1,5 +1,6 @@
 import type { RateCalculatorInputs, SavedDraftSummary } from '../types/invoice';
 import type { InvoiceData } from '../types/invoice';
+import type { BusinessProfile, BusinessType, ExpenseRecord, PaymentRecord, PaymentMethod } from '../types/finance';
 import { getSupabaseClient, getSupabaseConfigurationError } from './supabase';
 import { normalizeInvoicePaymentFields } from '../utils/invoicePayments';
 
@@ -9,6 +10,247 @@ function requireSupabase() {
     throw new Error(getSupabaseConfigurationError() ?? 'Supabase is unavailable.');
   }
   return client;
+}
+
+const PAYMENT_METHODS: PaymentMethod[] = ['Bank transfer', 'UPI', 'Cash', 'Card', 'Other'];
+
+function isValidPaymentDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function mapPayment(value: unknown): PaymentRecord {
+  if (!isRecord(value)
+    || typeof value.id !== 'string'
+    || typeof value.invoice_key !== 'string'
+    || typeof value.invoice_number !== 'string'
+    || typeof value.client_label !== 'string'
+    || typeof value.currency !== 'string'
+    || typeof value.amount !== 'number'
+    || !Number.isFinite(value.amount)
+    || value.amount <= 0
+    || typeof value.payment_date !== 'string'
+    || !isValidPaymentDate(value.payment_date)
+    || typeof value.method !== 'string'
+    || !PAYMENT_METHODS.includes(value.method as PaymentMethod)
+    || typeof value.reference !== 'string') {
+    throw new Error('A saved payment has an invalid format.');
+  }
+  return {
+    id: value.id,
+    invoiceKey: value.invoice_key,
+    invoiceNumber: value.invoice_number,
+    clientLabel: value.client_label,
+    currency: value.currency as PaymentRecord['currency'],
+    amount: value.amount,
+    paymentDate: value.payment_date,
+    method: value.method as PaymentMethod,
+    reference: value.reference,
+  };
+}
+
+function mapExpense(value: unknown): ExpenseRecord {
+  if (!isRecord(value)
+    || typeof value.id !== 'string'
+    || typeof value.title !== 'string'
+    || typeof value.category !== 'string'
+    || typeof value.amount !== 'number'
+    || typeof value.expense_date !== 'string'
+    || typeof value.notes !== 'string') {
+    throw new Error('A saved expense has an invalid format.');
+  }
+  return {
+    id: value.id,
+    title: value.title,
+    category: value.category,
+    amount: value.amount,
+    expenseDate: value.expense_date,
+    notes: value.notes,
+  };
+}
+
+function mapBusinessProfile(value: unknown): BusinessProfile {
+  if (!isRecord(value)
+    || (value.business_type !== null
+      && value.business_type !== 'freelancer'
+      && value.business_type !== 'small_business'
+      && value.business_type !== 'agency')
+    || (value.ledger_acknowledged_at !== null && typeof value.ledger_acknowledged_at !== 'string')
+    || typeof value.business_name !== 'string'
+    || typeof value.logo_base64 !== 'string'
+    || typeof value.address !== 'string'
+    || typeof value.gstin !== 'string'
+    || typeof value.pan !== 'string'
+    || typeof value.bank_details !== 'string'
+    || typeof value.upi_id !== 'string'
+    || typeof value.default_state !== 'string'
+    || typeof value.default_currency !== 'string') {
+    throw new Error('Your saved business profile has an invalid format.');
+  }
+  return {
+    businessType: value.business_type as BusinessType | null,
+    ledgerAcknowledgedAt: value.ledger_acknowledged_at as string | null,
+    businessName: value.business_name,
+    logoBase64: value.logo_base64,
+    address: value.address,
+    gstin: value.gstin,
+    pan: value.pan,
+    bankDetails: value.bank_details,
+    upiId: value.upi_id,
+    defaultState: value.default_state,
+    defaultCurrency: value.default_currency as BusinessProfile['defaultCurrency'],
+  };
+}
+
+export async function listPayments(userId: string): Promise<PaymentRecord[]> {
+  const { data, error } = await requireSupabase()
+    .from('payments')
+    .select('id,invoice_key,invoice_number,client_label,currency,amount,payment_date,method,reference')
+    .eq('user_id', userId)
+    .order('payment_date', { ascending: false });
+  if (error) throw new Error(`Could not load your payments: ${error.message}`);
+  return data.map(mapPayment);
+}
+
+export async function createPayment(
+  userId: string,
+  invoice: Pick<PaymentRecord, 'invoiceKey' | 'invoiceNumber' | 'clientLabel' | 'currency'>,
+  payment: Omit<PaymentRecord, 'id' | 'invoiceKey' | 'invoiceNumber' | 'clientLabel' | 'currency'>,
+): Promise<PaymentRecord> {
+  if (!userId.trim()) throw new Error('Sign in before recording a payment.');
+  if (!invoice.invoiceKey.trim()) throw new Error('A saved invoice is required to record a payment.');
+  if (!Number.isFinite(payment.amount) || payment.amount <= 0) {
+    throw new Error('Payment amount must be a positive number.');
+  }
+  if (!isValidPaymentDate(payment.paymentDate)) {
+    throw new Error('Payment date must be a valid calendar date.');
+  }
+  if (!PAYMENT_METHODS.includes(payment.method)) {
+    throw new Error('Select a valid payment method.');
+  }
+  if (typeof payment.reference !== 'string' || payment.reference.length > 160) {
+    throw new Error('Payment reference must be 160 characters or fewer.');
+  }
+
+  const savedInvoice = await readCurrentInvoice(userId);
+  if (!savedInvoice || savedInvoice.id !== invoice.invoiceKey) {
+    throw new Error('Payments can only be recorded for your saved primary invoice.');
+  }
+
+  const { data, error } = await requireSupabase()
+    .from('payments')
+    .insert({
+      user_id: userId,
+      invoice_key: invoice.invoiceKey,
+      invoice_number: invoice.invoiceNumber,
+      client_label: invoice.clientLabel,
+      currency: invoice.currency,
+      amount: payment.amount,
+      payment_date: payment.paymentDate,
+      method: payment.method,
+      reference: payment.reference,
+    })
+    .select('id,invoice_key,invoice_number,client_label,currency,amount,payment_date,method,reference')
+    .single();
+  if (error) throw new Error(`Could not save the payment: ${error.message}`);
+  return mapPayment(data);
+}
+
+export async function listExpenses(userId: string): Promise<ExpenseRecord[]> {
+  const { data, error } = await requireSupabase()
+    .from('expenses')
+    .select('id,title,category,amount,expense_date,notes')
+    .eq('user_id', userId)
+    .order('expense_date', { ascending: false });
+  if (error) throw new Error(`Could not load your expenses: ${error.message}`);
+  return data.map(mapExpense);
+}
+
+export async function saveExpense(
+  userId: string,
+  expense: Omit<ExpenseRecord, 'id'>,
+  id?: string,
+): Promise<ExpenseRecord> {
+  const client = requireSupabase();
+  const values = {
+    user_id: userId,
+    title: expense.title,
+    category: expense.category,
+    amount: expense.amount,
+    expense_date: expense.expenseDate,
+    notes: expense.notes,
+  };
+  const result = id
+    ? await client.from('expenses').update(values).eq('user_id', userId).eq('id', id)
+      .select('id,title,category,amount,expense_date,notes').single()
+    : await client.from('expenses').insert(values)
+      .select('id,title,category,amount,expense_date,notes').single();
+  if (result.error) throw new Error(`Could not save the expense: ${result.error.message}`);
+  return mapExpense(result.data);
+}
+
+export async function deleteExpense(userId: string, expenseId: string): Promise<void> {
+  const { error } = await requireSupabase().from('expenses')
+    .delete().eq('user_id', userId).eq('id', expenseId);
+  if (error) throw new Error(`Could not delete the expense: ${error.message}`);
+}
+
+export async function readBusinessProfile(userId: string): Promise<BusinessProfile | null> {
+  const { data, error } = await requireSupabase().from('business_profiles')
+    .select('business_type,ledger_acknowledged_at,business_name,logo_base64,address,gstin,pan,bank_details,upi_id,default_state,default_currency')
+    .eq('user_id', userId).maybeSingle();
+  if (error) throw new Error(`Could not load your business profile: ${error.message}`);
+  return data ? mapBusinessProfile(data) : null;
+}
+
+export async function saveBusinessProfile(userId: string, profile: BusinessProfile): Promise<BusinessProfile> {
+  const { data, error } = await requireSupabase().from('business_profiles')
+    .upsert({
+      user_id: userId,
+      business_type: profile.businessType,
+      ledger_acknowledged_at: profile.ledgerAcknowledgedAt,
+      business_name: profile.businessName,
+      logo_base64: profile.logoBase64,
+      address: profile.address,
+      gstin: profile.gstin,
+      pan: profile.pan,
+      bank_details: profile.bankDetails,
+      upi_id: profile.upiId,
+      default_state: profile.defaultState,
+      default_currency: profile.defaultCurrency,
+    }, { onConflict: 'user_id' })
+    .select('business_type,ledger_acknowledged_at,business_name,logo_base64,address,gstin,pan,bank_details,upi_id,default_state,default_currency')
+    .single();
+  if (error) throw new Error(`Could not save your business profile: ${error.message}`);
+  return mapBusinessProfile(data);
+}
+
+export async function acknowledgeLedgerVisit(userId: string): Promise<string> {
+  const acknowledgedAt = new Date().toISOString();
+  const client = requireSupabase();
+  const { data, error } = await client.from('business_profiles')
+    .update({ ledger_acknowledged_at: acknowledgedAt })
+    .eq('user_id', userId)
+    .select('ledger_acknowledged_at')
+    .maybeSingle();
+  if (error) throw new Error(`Could not save your ledger acknowledgement: ${error.message}`);
+  if (data) {
+    if (typeof data.ledger_acknowledged_at !== 'string') {
+      throw new Error('The saved ledger acknowledgement has an invalid format.');
+    }
+    return data.ledger_acknowledged_at;
+  }
+
+  const { data: inserted, error: insertError } = await client.from('business_profiles')
+    .insert({ user_id: userId, ledger_acknowledged_at: acknowledgedAt })
+    .select('ledger_acknowledged_at')
+    .single();
+  if (insertError) throw new Error(`Could not save your ledger acknowledgement: ${insertError.message}`);
+  if (typeof inserted.ledger_acknowledged_at !== 'string') {
+    throw new Error('The saved ledger acknowledgement has an invalid format.');
+  }
+  return inserted.ledger_acknowledged_at;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -179,8 +421,7 @@ export async function listInvoiceDrafts(userId: string): Promise<SavedDraftSumma
     .from('invoice_drafts')
     .select('id,invoice_number,client_label,status,amount_paid,advance_received,due_date,paid_at,last_reminded_at,reminder_count,net_payable,currency,data,updated_at')
     .eq('user_id', userId)
-    .order('updated_at', { ascending: false })
-    .limit(15);
+    .order('updated_at', { ascending: false });
 
   if (error) throw new Error(`Could not load your saved drafts: ${error.message}`);
   return data.map(mapDraft);

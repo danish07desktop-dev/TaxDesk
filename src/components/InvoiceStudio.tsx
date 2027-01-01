@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Clock,
   Eye,
@@ -71,7 +71,7 @@ const STATUS_OPTIONS: Array<{ id: InvoiceStatus; label: string; style: string; d
   { id: 'sent', label: 'Sent', style: 'bg-[#E6F2EC] text-[#0B3B2E] border-[#0F4C3A]/20', dot: 'bg-[#0F4C3A]' },
   { id: 'paid', label: 'Paid', style: 'bg-[#CFE5DA] text-[#0B3B2E] border-[#CFE5DA]/30', dot: 'bg-[#CFE5DA]' },
   { id: 'overdue', label: 'Overdue', style: 'bg-[#E6F2EC] text-[#0B3B2E] border-[#0F4C3A]/30', dot: 'bg-[#0F4C3A]' },
-  { id: 'partial', label: 'Partial', style: 'bg-[#CFE5DA] text-[#0B3B2E] border-[#0F4C3A]/20', dot: 'bg-[#0F4C3A]' },
+  { id: 'partial', label: 'Partially Paid', style: 'bg-[#CFE5DA] text-[#0B3B2E] border-[#0F4C3A]/20', dot: 'bg-[#0F4C3A]' },
 ];
 
 function getPaymentTotals(entries: SavedDraftSummary[]) {
@@ -125,7 +125,7 @@ export function InvoiceStudio({
   const [caReportEndDate, setCaReportEndDate] = useState('');
   const [caReportStatus, setCaReportStatus] = useState<InvoiceStatus | 'all'>('all');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
-  const [pendingAuthExecuted, setPendingAuthExecuted] = useState(false);
+  const pendingAuthExecutedRef = useRef(false);
   const [today, setToday] = useState(todayIsoDate);
 
   const currentStatus = getEffectiveInvoiceStatus(invoice, totals.netPayable, today);
@@ -187,22 +187,28 @@ export function InvoiceStudio({
 
   // Execute pending CSV export after sign-in restore
   useEffect(() => {
-    if (!pendingAuthAction || pendingAuthExecuted) return;
+    if (!pendingAuthAction || pendingAuthExecutedRef.current) return;
     if (pendingAuthAction.type !== 'export_csv') return;
     const payload = pendingAuthAction.payload as { startDate: string; endDate: string; status: InvoiceStatus | 'all' } | undefined;
     if (!payload) return;
-    setCaReportStartDate(payload.startDate);
-    setCaReportEndDate(payload.endDate);
-    setCaReportStatus(payload.status);
-    setPendingAuthExecuted(true);
+    pendingAuthExecutedRef.current = true;
+    startTransition(() => {
+      setCaReportStartDate(payload.startDate);
+      setCaReportEndDate(payload.endDate);
+      setCaReportStatus(payload.status);
+    });
     onClearPendingAuth();
-    downloadCaReportCsv(caReportRows, {
+    const savedEntries = ledgerEntries.filter((entry) =>
+      entry.id !== `current-${invoice.id}` || hasSavedInvoice
+    );
+    const restoredRows = createCaReport(savedEntries, {
       startDate: payload.startDate,
       endDate: payload.endDate,
       status: payload.status,
-    });
-    onNotify(`Downloaded CA CSV with ${caReportRows.length} invoice${caReportRows.length === 1 ? '' : 's'}.`, 'success');
-  }, [pendingAuthAction, pendingAuthExecuted, caReportRows, onClearPendingAuth, onNotify]);
+    }, today);
+    downloadCaReportCsv(restoredRows, payload);
+    onNotify(`Downloaded CA CSV with ${restoredRows.length} invoice${restoredRows.length === 1 ? '' : 's'}.`, 'success');
+  }, [pendingAuthAction, ledgerEntries, invoice.id, hasSavedInvoice, today, onClearPendingAuth, onNotify]);
 
   const clientGroups = useMemo(() => {
     const groups = new Map<string, { label: string; entries: SavedDraftSummary[] }>();
@@ -1195,6 +1201,7 @@ export function InvoiceStudio({
       )}
       {reminderEntry && (
         <PaymentReminderModal
+          key={`${reminderEntry.id}:${reminderEntry.status}`}
           entry={reminderEntry}
           onClose={() => setReminderEntry(null)}
           onRecordReminder={onRecordReminder}

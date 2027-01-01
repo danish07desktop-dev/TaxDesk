@@ -15,13 +15,15 @@ const PLANS = [
     price: '₹0',
     period: '/ month',
     features: [
-      'Unlimited GST & TDS invoices',
+      'GST and TDS calculations on every invoice',
       'All 3 invoice templates',
-      'Automatic GST and TDS calculations',
       'UPI QR codes and local drafts',
       'Leads CRM',
     ],
-    limitations: ['Made with ZyroBill watermark on PDFs', 'Max 5 saved invoices + drafts'],
+    limitations: [
+      'Made with ZyroBill watermark on PDFs',
+      'Up to 5 saved invoices and drafts (combined)',
+    ],
     action: 'Start for free',
     free: true,
   },
@@ -35,9 +37,8 @@ const PLANS = [
     features: [
       'Everything in Free',
       'Remove ZyroBill watermark from PDFs',
-      'Unlimited invoices & leads',
-      'CA-ready CSV / GSTR-1 exports',
-      'Priority support via zyrobillsupport@gmail.com',
+      'Unlimited invoices and leads',
+      'Email support via zyrobillsupport@gmail.com',
     ],
     limitations: [],
     action: 'Upgrade to Pro',
@@ -194,6 +195,9 @@ export function PricingPage({
             );
           })}
         </div>
+        <p className="mx-auto mt-6 max-w-2xl px-4 text-center text-sm leading-relaxed text-slate-600 sm:px-6">
+          Prices in INR. Pro yearly is ₹1,999 per year. CSV exports are available in Invoice Studio and Cashflow.
+        </p>
       </section>
     </div>
   );

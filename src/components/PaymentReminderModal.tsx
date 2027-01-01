@@ -45,12 +45,6 @@ export function PaymentReminderModal({
   const balanceDue = Math.max(0, entry.netPayable - entry.amountPaid);
 
   useEffect(() => {
-    setTemplate(getDefaultReminderTemplate(entry.status));
-    setCopyError(null);
-    setActionTaken(false);
-  }, [entry.id, entry.status]);
-
-  useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeButtonRef.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {

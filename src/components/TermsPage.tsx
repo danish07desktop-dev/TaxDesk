@@ -30,6 +30,13 @@ export function TermsPage({ onNavigate }: TermsPageProps) {
 
         <div className="mt-8 space-y-7">
           <section>
+            <h2 className="font-display text-2xl font-medium text-[#13221C]">Who operates ZyroBill</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              ZyroBill is an independent service created and operated by an Individual / Independent Founder. ZyroBill is not a registered company, partnership, or incorporated entity.
+            </p>
+          </section>
+
+          <section>
             <h2 className="font-display text-2xl font-medium text-[#13221C]">Your responsibility</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
               You are responsible for reviewing invoice details, calculations, and documents before using or sharing them. ZyroBill does not replace advice from a qualified tax, legal, or accounting professional.
@@ -58,9 +65,25 @@ export function TermsPage({ onNavigate }: TermsPageProps) {
           </section>
 
           <section>
-            <h2 className="font-display text-2xl font-medium text-[#13221C]">Billing workspace disclaimer</h2>
+            <h2 className="font-display text-2xl font-medium text-[#13221C]">Billing and subscription</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Paid plans provide access to premium features such as custom domain, watermark removal, CA CSV/GSTR-1 export, saved clients, and recurring retainers. Subscription fees are non-refundable except as described in our Refund & Cancellation Policy. Your subscription is for access to the workspace and features, not for professional tax services.
+              Pro provides watermark removal, unlimited invoices and leads, and email support via zyrobillsupport@gmail.com. Payments are arranged separately by UPI and activated after manual verification. Subscription fees are non-refundable except as described below. Your subscription is for access to the workspace and features, not for professional tax services.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="font-display text-2xl font-medium text-[#13221C]">Cancellation and refunds</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Subscription activation and cancellation requests are currently handled manually through support. There is no self-serve cancellation control in the app. You may cancel your ZyroBill Pro subscription at any time by contacting <strong>zyrobillsupport@gmail.com</strong>. Cancellation takes effect at the end of your current billing cycle; you will continue to have access to Pro features until that date, after which your account moves back to Free.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Subscriptions are billed in advance on a recurring cycle (monthly or annual, depending on your plan). Payment is arranged separately by UPI and confirmed manually; the app does not charge a card automatically. If a payment cannot be verified, Pro access is not activated or may be suspended until verification is resolved.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              All subscription payments, plan upgrades, and digital workspace fees are final and non-refundable except where applicable law requires a refund. We do not issue partial refunds for unused time, mid-cycle cancellation, or account inactivity. If you believe this applies, contact <strong>zyrobillsupport@gmail.com</strong> with your transaction ID within 7 days of the charge. We will review your case and determine eligibility for a refund at our discretion. Where applicable law requires a refund, we will honor it. Nothing in this section limits any right or remedy you may have under applicable consumer protection law.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              After your subscription ends, your saved invoices, drafts, and rate calculations remain in your account workspace. You lose access to Pro-only features (watermark removal and unlimited invoices and leads), but your data is not deleted.
             </p>
           </section>
 

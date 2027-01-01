@@ -26,6 +26,7 @@ export type InvoiceTemplate = 'classic' | 'minimal' | 'ca-sheet';
 export type AppRoute =
   | '/'
   | '/invoices'
+  | '/cashflow'
   | '/rate-calculator'
   | '/guides'
   | '/pricing'
@@ -34,7 +35,6 @@ export type AppRoute =
   | '/privacy-policy'
   | '/terms'
   | '/terms-of-service'
-  | '/refund'
   | '/contact'
   | '/reset-password';
 

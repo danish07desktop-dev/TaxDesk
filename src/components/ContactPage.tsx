@@ -31,10 +31,10 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
           <div className="space-y-6">
             <div>
               <div className="font-body text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
-                Company
+                Operator
               </div>
               <p className="text-slate-600">
-                ZyroBill — Editorial GST &amp; TDS invoicing for Indian freelancers, consultants, and studios.
+                ZyroBill is an independent service created and operated by an Individual / Independent Founder. ZyroBill is not a registered company, partnership, or incorporated entity.
               </p>
             </div>
             <div>
@@ -44,7 +44,7 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
               <div className="flex items-start gap-3 text-sm text-slate-600">
                 <MapPin className="h-4 w-4 mt-0.5 shrink-0 text-[#0F4C3A]" />
                 <p className="leading-relaxed">
-                  Bengaluru, Karnataka, India
+                  [Business address — to be confirmed]
                 </p>
               </div>
             </div>
@@ -64,10 +64,10 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
             </div>
             <div>
               <div className="font-body text-xs font-semibold uppercase tracking-widest text-[#0B3B2E] mb-2">
-                Response SLA
+                Response time
               </div>
               <p className="text-sm leading-relaxed text-slate-600">
-                We aim to respond to all support emails within <strong>1 business day</strong>. Billing and refund inquiries are prioritized.
+                [Response time — to be confirmed]
               </p>
             </div>
           </div>
@@ -80,7 +80,8 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
               <ul className="space-y-2 text-sm text-slate-600">
                 <li>Account sign-in and workspace access</li>
                 <li>Pro subscription, billing, and refunds</li>
-                <li>CA CSV / GSTR-1 export issues</li>
+                <li>Account or data deletion requests</li>
+                <li>CA CSV export issues</li>
                 <li>GST/TDS calculation questions</li>
                 <li>Feature requests and feedback</li>
               </ul>
@@ -91,7 +92,7 @@ export function ContactPage({ onNavigate }: ContactPageProps) {
         <div className="mt-10 rounded-xl border border-[#0F4C3A]/20 bg-[#E6F2EC] p-6">
           <h3 className="font-semibold text-[#13221C]">Still need help?</h3>
           <p className="mt-2 text-sm text-slate-600">
-            Email <strong>zyrobillsupport@gmail.com</strong> with your registered email address and a description of the issue. We’ll get back to you within 1 business day.
+            Email <strong>zyrobillsupport@gmail.com</strong> with the email address associated with your ZyroBill account and a description of the issue. We&rsquo;ll get back to you within [response time — to be confirmed].
           </p>
         </div>
       </article>

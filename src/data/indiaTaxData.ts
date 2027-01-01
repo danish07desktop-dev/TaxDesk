@@ -305,7 +305,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Is my data safe? Where are my invoices and logo stored?',
     answer:
-      'Yes — ZyroBill runs 100% client-side inside your browser. Your GSTIN, PAN, logo, UPI ID, client information, and invoice drafts are stored only in your browser’s localStorage and are never uploaded to any external server.',
+      'Yes. Signed-out work is kept in memory for the current page session and is not uploaded. If you sign in, you can choose to import it as saved drafts. Signed-in invoices, drafts, and profile data are stored in your Supabase account and are visible only to your account under row-level security. Clearing browser data or signing out removes browser-saved workspace copies.',
   },
   {
     question: 'How do I export a crisp single-page A4 PDF?',

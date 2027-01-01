@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Calculator, Crown, Download, FileText, LoaderCircle, LogOut, Menu, Plus, UserRound, X } from 'lucide-react';
+import { BarChart3, BookOpen, Calculator, Crown, Download, FileText, LoaderCircle, LogOut, Menu, Plus, UserRound, X } from 'lucide-react';
 import type { AuthMode } from './AuthModal';
 import type { UserPlan } from '../types/auth';
 import type { AppRoute } from '../types/invoice';
@@ -11,6 +11,8 @@ interface NavbarProps {
   onOpenAuth: (mode: AuthMode) => void;
   userEmail: string | null;
   userPlan: UserPlan | null;
+  planIsActive: boolean;
+  planValidUntil?: string | null;
   profileLoading: boolean;
   profileError: string | null;
   authReady: boolean;
@@ -19,6 +21,7 @@ interface NavbarProps {
 }
 
 const NAV_ITEMS: Array<{ route: AppRoute; label: string; icon: typeof FileText }> = [
+  { route: '/cashflow', label: 'Cashflow', icon: BarChart3 },
   { route: '/invoices', label: 'Invoice Studio', icon: FileText },
   { route: '/rate-calculator', label: 'Rate Lab', icon: Calculator },
   { route: '/guides', label: 'Guides', icon: BookOpen },
@@ -26,39 +29,75 @@ const NAV_ITEMS: Array<{ route: AppRoute; label: string; icon: typeof FileText }
   { route: '/pricing', label: 'Pricing', icon: Crown },
 ];
 
+type PlanBadgeTone = 'active' | 'expired' | 'free' | 'loading' | 'unavailable';
+
+function formatPlanDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'unknown date';
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
 function PlanBadge({
   plan,
+  planIsActive,
+  planValidUntil,
   loading,
   error,
   dark,
 }: {
   plan: UserPlan | null;
+  planIsActive: boolean;
+  planValidUntil?: string | null;
   loading: boolean;
   error: string | null;
   dark: boolean;
 }) {
-  const label = plan
-    ? plan.charAt(0).toUpperCase() + plan.slice(1)
-    : loading
-      ? 'Loading'
-      : 'Unavailable';
+  let label: string;
+  let tone: PlanBadgeTone;
+  if (loading) {
+    label = 'Loading';
+    tone = 'loading';
+  } else if (!plan) {
+    label = 'Unavailable';
+    tone = 'unavailable';
+  } else if (plan === 'free') {
+    label = 'Free';
+    tone = 'free';
+  } else if (planIsActive) {
+    label = plan === 'business' ? 'Business' : 'Pro';
+    tone = 'active';
+  } else {
+    label = 'Expired';
+    tone = 'expired';
+  }
+
+  const expiryText = planValidUntil && plan !== 'free'
+    ? ` — ${planIsActive ? 'valid until' : 'expired on'} ${formatPlanDate(planValidUntil)}`
+    : '';
+
   const colorClass = dark
-    ? error && !plan
-      ? 'bg-[#0F4C3A]/25 text-[#D6ECE1]'
-      : plan === 'business'
-        ? 'bg-[#0F4C3A]/25 text-[#D6ECE1]'
-        : 'bg-[#CFE5DA]/20 text-[#D6ECE1]'
-    : error && !plan
-      ? 'bg-[#E6F2EC] text-[#0B3B2E]'
-      : plan === 'business'
-        ? 'bg-[#E6F2EC] text-[#0B3B2E]'
-        : 'bg-info-bg text-info-text';
+    ? tone === 'expired'
+      ? 'bg-amber-400/20 text-amber-200'
+      : tone === 'free'
+        ? 'bg-white/10 text-[#D6ECE1]'
+        : tone === 'unavailable'
+          ? 'bg-[#0F4C3A]/25 text-[#D6ECE1]'
+          : 'bg-[#CFE5DA]/20 text-[#D6ECE1]'
+    : tone === 'expired'
+      ? 'bg-amber-50 text-amber-800 border border-amber-200'
+      : tone === 'free'
+        ? 'bg-info-bg text-info-text'
+        : 'bg-[#E6F2EC] text-[#0B3B2E]';
 
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 font-display text-[13px] font-bold uppercase tracking-wider ${colorClass}`}
-      title={error ?? (plan ? `${label} plan` : 'The profile plan is unavailable.')}
-      aria-label={`Current plan: ${label}`}
+      title={error ?? `Current plan: ${label}${expiryText}`}
+      aria-label={`Current plan: ${label}${expiryText}`}
     >
       {label}
     </span>
@@ -72,6 +111,8 @@ export function Navbar({
   onOpenAuth,
   userEmail,
   userPlan,
+  planIsActive,
+  planValidUntil,
   profileLoading,
   profileError,
   authReady,
@@ -182,7 +223,7 @@ export function Navbar({
                     <span className={`hidden max-w-[150px] truncate text-sm font-medium xl:inline ${isDarkHero ? 'text-[#D6ECE1]' : 'text-slate-700'}`}>
                       {userEmail}
                     </span>
-                    <PlanBadge plan={userPlan} loading={profileLoading} error={profileError} dark={isDarkHero} />
+                      <PlanBadge plan={userPlan} planIsActive={planIsActive} planValidUntil={planValidUntil} loading={profileLoading} error={profileError} dark={isDarkHero} />
                   </summary>
                   <div className={`absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl border p-4 shadow-xl ${
                     isDarkHero ? 'border-white/10 bg-[#0B3B2E] text-white' : 'border-[#C8D6CE] bg-white text-[#13221C]'
@@ -191,8 +232,13 @@ export function Navbar({
                       <p className="truncate text-sm font-semibold" title={userEmail}>{userEmail}</p>
                       <div className="mt-3 flex items-center justify-between gap-3">
                         <span className="text-sm text-slate-500">Current plan</span>
-                        <PlanBadge plan={userPlan} loading={profileLoading} error={profileError} dark={isDarkHero} />
+                    <PlanBadge plan={userPlan} planIsActive={planIsActive} planValidUntil={planValidUntil} loading={profileLoading} error={profileError} dark={isDarkHero} />
                       </div>
+                      {planValidUntil && userPlan && userPlan !== 'free' && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          {planIsActive ? 'Valid until' : 'Expired on'} {formatPlanDate(planValidUntil)}
+                        </p>
+                      )}
                       {profileError && <p className="mt-3 text-xs leading-relaxed text-[#0F4C3A]">{profileError}</p>}
                     </div>
                     <button
@@ -317,8 +363,13 @@ export function Navbar({
                       {userEmail}
                     </span>
                     <div className="mt-1 px-3">
-                      <PlanBadge plan={userPlan} loading={profileLoading} error={profileError} dark={isDarkHero} />
-                    </div>
+                        <PlanBadge plan={userPlan} planIsActive={planIsActive} planValidUntil={planValidUntil} loading={profileLoading} error={profileError} dark={isDarkHero} />
+                        {planValidUntil && userPlan && userPlan !== 'free' && (
+                          <p className="mt-1 text-xs text-slate-500">
+                            {planIsActive ? 'Valid until' : 'Expired on'} {formatPlanDate(planValidUntil)}
+                          </p>
+                        )}
+                      </div>
                   </div>
                   <button
                     type="button"
@@ -366,17 +417,19 @@ export function Navbar({
               <p className="px-3 py-2.5 text-sm text-slate-500">Checking account…</p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              onDownloadPdf();
-            }}
-            className="btn-press mt-2 w-full flex items-center justify-center gap-2 rounded-full bg-[#0F4C3A] py-2.5 text-sm font-semibold text-white"
-          >
-            <Download className="h-4 w-4" />
-            Download PDF
-          </button>
+          {route === '/invoices' && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onDownloadPdf();
+              }}
+              className="btn-press mt-2 w-full flex items-center justify-center gap-2 rounded-full bg-[#0F4C3A] py-2.5 text-sm font-semibold text-white"
+            >
+              <Download className="h-4 w-4" />
+              Download PDF
+            </button>
+          )}
         </div>
       )}
     </header>
