@@ -29,6 +29,7 @@ import type { BusinessProfile, BusinessType, ExpenseRecord, FinanceInvoiceRow, P
 import type { CurrencyCode, InvoiceData, InvoiceStatus, SavedDraftSummary } from '../types/invoice';
 import { calculateInvoiceTotals } from '../utils/taxCalculations';
 import { getEffectiveInvoiceStatus, todayIsoDate } from '../utils/invoicePayments';
+import { getRemainingBalance, getRemainingBalanceWithLedger, getTotalReceived, getTotalReceivedWithLedger } from '../utils/paymentBalance';
 import { formatCurrency, formatDisplayDate } from '../utils/formatters';
 
 type FinanceTab = 'overview' | 'payments' | 'ledger' | 'expenses' | 'profile';
@@ -162,7 +163,7 @@ function makeFinanceRows(
     || calculateInvoiceTotals(invoice).netPayable > 0
     || Boolean(invoice.client.company || invoice.client.name);
   const rows = drafts.filter((draft) => !hasSavedInvoice || draft.data.id !== invoice.id).map((draft): FinanceInvoiceRow => {
-    const paid = Math.max(0, draft.amountPaid, draft.advanceReceived ?? draft.data.advanceReceived);
+    const paid = getTotalReceived(draft);
     return {
       key: draft.data.id,
       invoiceNumber: draft.invoiceNumber || 'Untitled',
@@ -173,11 +174,12 @@ function makeFinanceRows(
       currency: draft.currency,
       billed: draft.netPayable,
       received: paid,
-      outstanding: Math.max(0, draft.netPayable - paid),
+      outstanding: getRemainingBalance(draft.netPayable, draft),
     };
   });
   if (includeCurrent) {
     const totals = calculateInvoiceTotals(invoice);
+    const paid = getTotalReceived(invoice);
     rows.unshift({
       key: invoice.id,
       invoiceNumber: invoice.meta.invoiceNumber || 'Untitled',
@@ -186,12 +188,12 @@ function makeFinanceRows(
       dueDate: invoice.dueDate,
       status: getEffectiveInvoiceStatus({
         ...invoice,
-        amountPaid: Math.max(invoice.amountPaid, invoice.advanceReceived),
+        amountPaid: paid,
       }, totals.netPayable, today),
       currency: invoice.meta.currency,
       billed: totals.netPayable,
-      received: Math.max(0, invoice.amountPaid, invoice.advanceReceived),
-      outstanding: Math.max(0, totals.netPayable - Math.max(invoice.amountPaid, invoice.advanceReceived)),
+      received: paid,
+      outstanding: getRemainingBalance(totals.netPayable, invoice),
     });
   }
   return rows;
@@ -323,11 +325,11 @@ export function CashflowWorkspace({
         .reduce((sum, payment) => sum + payment.amount, 0);
       const draft = drafts.find((entry) => entry.data.id === row.key);
       const legacyAdvance = draft?.advanceReceived ?? draft?.data.advanceReceived ?? (row.key === invoice.id ? invoice.advanceReceived : 0);
-      const received = Math.max(row.received, recordedTotal, legacyAdvance);
+      const received = getTotalReceivedWithLedger({ amountPaid: row.received, advanceReceived: legacyAdvance }, recordedTotal);
       return {
         ...row,
         received,
-        outstanding: Math.max(0, row.billed - received),
+        outstanding: getRemainingBalanceWithLedger(row.billed, { amountPaid: row.received, advanceReceived: legacyAdvance }, recordedTotal),
         status: getEffectiveInvoiceStatus({ status: row.status, amountPaid: received, dueDate: row.dueDate }, row.billed),
       };
     }),
@@ -600,15 +602,11 @@ export function CashflowWorkspace({
         return;
       }
 
-      const currentReceived = Math.max(
-        0,
-        invoice.amountPaid,
-        invoice.advanceReceived,
-        latestPayments
-          .filter((payment) => payment.invoiceKey === invoice.id)
-          .reduce((sum, payment) => sum + payment.amount, 0),
-      );
-      const currentOutstanding = Math.max(0, currentTarget.billed - currentReceived);
+      const ledgerTotal = latestPayments
+        .filter((payment) => payment.invoiceKey === invoice.id)
+        .reduce((sum, payment) => sum + payment.amount, 0);
+      const currentReceived = getTotalReceivedWithLedger(invoice, ledgerTotal);
+      const currentOutstanding = getRemainingBalanceWithLedger(currentTarget.billed, invoice, ledgerTotal);
       if (currentOutstanding <= 0) {
         setPayments(latestPayments);
         setPaymentInvoice(null);

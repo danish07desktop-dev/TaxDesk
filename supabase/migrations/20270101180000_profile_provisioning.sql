@@ -22,6 +22,7 @@ $$;
 
 -- Trigger function only; it is not intended to be called directly by clients.
 revoke execute on function public.handle_new_user() from public;
+revoke execute on function public.handle_new_user() from authenticated, anon;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created

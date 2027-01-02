@@ -37,7 +37,7 @@ const PLANS = [
     features: [
       'Everything in Free',
       'Remove ZyroBill watermark from PDFs',
-      'Unlimited invoices and leads',
+      'Unlimited invoices',
       'Email support via zyrobillsupport@gmail.com',
     ],
     limitations: [],

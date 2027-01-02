@@ -1,5 +1,4 @@
-import type { RateCalculatorInputs, SavedDraftSummary } from '../types/invoice';
-import type { InvoiceData } from '../types/invoice';
+import type { CurrencyCode, InvoiceData, RateCalculatorInputs, SavedDraftSummary } from '../types/invoice';
 import type { BusinessProfile, BusinessType, ExpenseRecord, PaymentRecord, PaymentMethod } from '../types/finance';
 import { getSupabaseClient, getSupabaseConfigurationError } from './supabase';
 import { normalizeInvoicePaymentFields } from '../utils/invoicePayments';
@@ -257,6 +256,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const DRAFT_CURRENCIES: readonly CurrencyCode[] = [
+  'INR',
+  'USD',
+  'EUR',
+  'GBP',
+  'AED',
+  'SGD',
+  'CAD',
+  'AUD',
+  'JPY',
+  'CHF',
+  'SAR',
+];
+
+function isDraftCurrency(value: unknown): value is CurrencyCode {
+  return typeof value === 'string' && (DRAFT_CURRENCIES as readonly string[]).includes(value);
+}
+
 function parseInvoiceData(value: unknown): InvoiceData {
   if (
     !isRecord(value)
@@ -306,7 +323,7 @@ function mapDraft(value: unknown): SavedDraftSummary {
     throw new Error('A saved draft has an invalid amount paid.');
   }
 
-  if (value.currency !== 'INR' && value.currency !== 'USD' && value.currency !== 'EUR' && value.currency !== 'GBP') {
+  if (!isDraftCurrency(value.currency)) {
     throw new Error('A saved draft has an invalid currency.');
   }
 

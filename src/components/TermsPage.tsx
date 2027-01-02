@@ -67,7 +67,7 @@ export function TermsPage({ onNavigate }: TermsPageProps) {
           <section>
             <h2 className="font-display text-2xl font-medium text-[#13221C]">Billing and subscription</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Pro provides watermark removal, unlimited invoices and leads, and email support via zyrobillsupport@gmail.com. Payments are arranged separately by UPI and activated after manual verification. Subscription fees are non-refundable except as described below. Your subscription is for access to the workspace and features, not for professional tax services.
+              Pro provides watermark removal, unlimited invoices, and email support via zyrobillsupport@gmail.com. Payments are arranged separately by UPI and activated after manual verification. Subscription fees are non-refundable except as described below. Your subscription is for access to the workspace and features, not for professional tax services.
             </p>
           </section>
 
@@ -83,7 +83,7 @@ export function TermsPage({ onNavigate }: TermsPageProps) {
               All subscription payments, plan upgrades, and digital workspace fees are final and non-refundable except where applicable law requires a refund. We do not issue partial refunds for unused time, mid-cycle cancellation, or account inactivity. If you believe this applies, contact <strong>zyrobillsupport@gmail.com</strong> with your transaction ID within 7 days of the charge. We will review your case and determine eligibility for a refund at our discretion. Where applicable law requires a refund, we will honor it. Nothing in this section limits any right or remedy you may have under applicable consumer protection law.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              After your subscription ends, your saved invoices, drafts, and rate calculations remain in your account workspace. You lose access to Pro-only features (watermark removal and unlimited invoices and leads), but your data is not deleted.
+              After your subscription ends, your saved invoices, drafts, and rate calculations remain in your account workspace. You lose access to Pro-only features (watermark removal and unlimited invoices), but your data is not deleted.
             </p>
           </section>
 

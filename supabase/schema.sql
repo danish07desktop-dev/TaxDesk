@@ -51,7 +51,7 @@ create table if not exists public.invoice_drafts (
   reminder_count integer not null default 0,
   net_payable numeric not null default 0,
   currency text not null default 'INR'
-    check (currency in ('INR', 'USD', 'EUR', 'GBP')),
+    check (currency in ('INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'CAD', 'AUD', 'JPY', 'CHF', 'SAR')),
   data jsonb not null check (jsonb_typeof(data) = 'object'),
   legacy_id text,
   created_at timestamptz not null default now(),
@@ -507,7 +507,9 @@ create table if not exists public.payments (
   payment_date date not null,
   method text not null check (method in ('Bank transfer', 'UPI', 'Cash', 'Card', 'Other')),
   reference text not null default '',
-  created_at timestamptz not null default now()
+  idempotency_key uuid not null default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  constraint payments_user_idempotency_unique unique (user_id, idempotency_key)
 );
 
 create index if not exists payments_user_date_idx
@@ -667,6 +669,7 @@ end;
 $$;
 
 revoke execute on function public.handle_new_user() from public;
+revoke execute on function public.handle_new_user() from authenticated, anon;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created

@@ -18,7 +18,7 @@ import {
   saveRateCalculation,
   updateInvoiceDraft,
 } from './lib/database';
-import { fetchUserProfile, getSupabaseClient, getSupabaseConfigurationError } from './lib/supabase';
+import { getSupabaseClient, getSupabaseConfigurationError, loadUserProfile } from './lib/supabase';
 import type { UserProfile } from './types/auth';
 import type { Lead } from './types/leads';
 import type {
@@ -30,6 +30,7 @@ import type {
 } from './types/invoice';
 import { buildWhatsAppMessage, incrementInvoiceNumber } from './utils/formatters';
 import { getEffectiveInvoiceStatus, normalizeInvoicePaymentFields, todayIsoDate } from './utils/invoicePayments';
+import { resolveAmountPaid } from './utils/paymentBalance';
 import { createNextRecurringInvoice } from './utils/recurringInvoices';
 import { usePlan } from './hooks/usePlan';
 import { clearLegacyWorkspace, readLegacyWorkspace, type LegacyWorkspaceData } from './utils/storage';
@@ -45,6 +46,7 @@ const VALID_ROUTES: AppRoute[] = [
   '/guides',
   '/pricing',
   '/leads',
+  '/contact',
   '/privacy',
   '/privacy-policy',
   '/terms',
@@ -187,6 +189,7 @@ export function App() {
     profile: UserProfile | null;
     error: string | null;
   } | null>(null);
+  const [profileRetry, setProfileRetry] = useState(0);
   const [authReady, setAuthReady] = useState(() => getSupabaseClient() === null);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -232,6 +235,12 @@ export function App() {
   const workspaceSnapshotRef = useRef({ invoice, drafts, rateInputs });
   const invoiceDirtyRef = useRef(invoiceDirty);
   const rateInputsDirtyRef = useRef(rateInputsDirty);
+  const invoiceRef = useRef(invoice);
+  const rateInputsRef = useRef(rateInputs);
+  const invoiceRevisionRef = useRef(0);
+  const rateInputsRevisionRef = useRef(0);
+  const invoiceSaveTimerRef = useRef<number | null>(null);
+  const rateSaveTimerRef = useRef<number | null>(null);
   const workspaceOwnerIdRef = useRef(workspaceOwnerId);
 
   const [pendingAuthAction, setPendingAuthActionState] = useState<PendingAuthAction | null>(null);
@@ -488,6 +497,21 @@ export function App() {
     }
   }, [clearAuthFeedback, navigate, notify]);
 
+  const handleResendConfirmation = useCallback(async (email: string) => {
+    const client = getSupabaseClient();
+    if (!client) {
+      setAuthError(getSupabaseConfigurationError() ?? 'Supabase authentication is unavailable.');
+      return;
+    }
+
+    const { error } = await client.auth.resend({ type: 'signup', email });
+    if (error) {
+      setAuthError(error.message);
+    } else {
+      setAuthSuccessMessage('Confirmation email sent. Check your inbox and spam folder.');
+    }
+  }, []);
+
   const handleSignOut = useCallback(async () => {
     setAuthLoading(true);
     clearAuthFeedback();
@@ -508,27 +532,78 @@ export function App() {
       return;
     }
 
-    let activeSave: 'invoice' | 'rate' | null = null;
-    try {
-      if (authUserId) {
-        await invoiceSaveQueueRef.current;
-        if (invoiceDirty) {
-          activeSave = 'invoice';
-          await saveCurrentInvoice(authUserId, invoice);
+    const cancelPendingSaves = () => {
+      if (invoiceSaveTimerRef.current !== null) {
+        window.clearTimeout(invoiceSaveTimerRef.current);
+        invoiceSaveTimerRef.current = null;
+      }
+      if (rateSaveTimerRef.current !== null) {
+        window.clearTimeout(rateSaveTimerRef.current);
+        rateSaveTimerRef.current = null;
+      }
+      invoiceSaveSequenceRef.current += 1;
+      rateSaveSequenceRef.current += 1;
+    };
+
+    const flushInvoiceForSignOut = async () => {
+      if (!authUserId) return;
+      await invoiceSaveQueueRef.current;
+      let attempts = 0;
+      while (invoiceDirtyRef.current) {
+        if (attempts >= 5) throw new Error('Could not save your latest invoice before signing out.');
+        const revision = invoiceRevisionRef.current;
+        const snapshot = invoiceRef.current;
+        const operation = invoiceSaveQueueRef.current.then(() => saveCurrentInvoice(authUserId, snapshot));
+        invoiceSaveQueueRef.current = operation.then(() => undefined, () => undefined);
+        await operation;
+        attempts += 1;
+        if (!invoiceDirtyRef.current) return;
+        if (invoiceRevisionRef.current === revision && invoiceRef.current === snapshot) {
           setInvoiceDirty(false);
           setHasSavedInvoice(true);
           setInvoiceSaveStatus('saved');
-          activeSave = null;
+          setInvoiceSaveError(null);
+          return;
         }
+      }
+      if (invoiceDirtyRef.current) throw new Error('Could not save your latest invoice before signing out.');
+    };
 
-        await rateSaveQueueRef.current;
-        if (rateInputsDirty) {
-          activeSave = 'rate';
-          await saveRateCalculation(authUserId, rateInputs);
+    const flushRateForSignOut = async () => {
+      if (!authUserId) return;
+      await rateSaveQueueRef.current;
+      let attempts = 0;
+      while (rateInputsDirtyRef.current) {
+        if (attempts >= 5) throw new Error('Could not save your latest rate calculation before signing out.');
+        const revision = rateInputsRevisionRef.current;
+        const snapshot = rateInputsRef.current;
+        const operation = rateSaveQueueRef.current.then(() => saveRateCalculation(authUserId, snapshot));
+        rateSaveQueueRef.current = operation.then(() => undefined, () => undefined);
+        await operation;
+        attempts += 1;
+        if (!rateInputsDirtyRef.current) return;
+        if (rateInputsRevisionRef.current === revision && rateInputsRef.current === snapshot) {
           setRateInputsDirty(false);
           setHasSavedRateInputs(true);
           setRateSaveStatus('saved');
-          activeSave = null;
+          setRateSaveError(null);
+          return;
+        }
+      }
+      if (rateInputsDirtyRef.current) throw new Error('Could not save your latest rate calculation before signing out.');
+    };
+
+    let activeSave: 'invoice' | 'rate' | null = null;
+    try {
+      if (authUserId) {
+        cancelPendingSaves();
+        activeSave = 'invoice';
+        await flushInvoiceForSignOut();
+        activeSave = 'rate';
+        await flushRateForSignOut();
+        activeSave = null;
+        if (invoiceDirtyRef.current || rateInputsDirtyRef.current) {
+          throw new Error('Your latest changes are still saving. Please wait a moment and try again.');
         }
       }
 
@@ -557,19 +632,29 @@ export function App() {
       if (isFreePlanLimitError(error)) {
         setPlanLimitReached(true);
         if (activeSave === 'invoice') setInvoiceSaveStatus('idle');
+        else if (activeSave === 'rate') setRateSaveStatus('error');
       } else if (activeSave === 'rate') {
         setRateSaveStatus('error');
         setRateSaveError(message);
       } else if (activeSave === 'invoice') {
         setInvoiceSaveStatus('error');
         setInvoiceSaveError(message);
+      } else {
+        if (invoiceDirtyRef.current) {
+          setInvoiceSaveStatus('error');
+          setInvoiceSaveError(message);
+        }
+        if (rateInputsDirtyRef.current) {
+          setRateSaveStatus('error');
+          setRateSaveError(message);
+        }
       }
       setAuthError(message);
       setAuthMode('login');
     } finally {
       setAuthLoading(false);
     }
-  }, [authUserId, clearAuthFeedback, draftSaving, invoice, invoiceDirty, rateInputs, rateInputsDirty]);
+  }, [authUserId, clearAuthFeedback, draftSaving]);
 
   useEffect(() => {
     const handlePop = () => {
@@ -630,10 +715,20 @@ export function App() {
   }, [drafts, invoice, rateInputs]);
 
   useEffect(() => {
+    invoiceRef.current = invoice;
+    rateInputsRef.current = rateInputs;
     invoiceDirtyRef.current = invoiceDirty;
     rateInputsDirtyRef.current = rateInputsDirty;
     workspaceOwnerIdRef.current = workspaceOwnerId;
-  }, [invoiceDirty, rateInputsDirty, workspaceOwnerId]);
+  }, [invoice, rateInputs, invoiceDirty, rateInputsDirty, workspaceOwnerId]);
+
+  useEffect(() => {
+    invoiceRevisionRef.current += 1;
+  }, [invoice]);
+
+  useEffect(() => {
+    rateInputsRevisionRef.current += 1;
+  }, [rateInputs]);
 
   useEffect(() => {
     if (!authReady) return;
@@ -749,23 +844,61 @@ export function App() {
   useEffect(() => {
     if (!authUser) return;
     let active = true;
-    void fetchUserProfile(authUser.id)
-      .then((profile) => {
-        if (active) setProfileState({ userId: authUser.id, profile, error: null });
-      })
-      .catch((error: unknown) => {
+    let inFlight = false;
+
+    const loadProfile = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const result = await loadUserProfile(authUser.id, authUser.email ?? null);
         if (!active) return;
-        setProfileState({
-          userId: authUser.id,
-          profile: null,
-          error: error instanceof Error ? error.message : 'Could not load your profile.',
+        if (result.status === 'loaded') {
+          setProfileState({ userId: authUser.id, profile: result.profile, error: null });
+          return;
+        }
+        setProfileState((previous) => {
+          if (result.code === 'transient' && previous?.userId === authUser.id && previous.profile) {
+            return { ...previous, error: result.message };
+          }
+          return { userId: authUser.id, profile: null, error: result.message };
         });
-      });
+      } catch (error) {
+        if (!active) return;
+        const message = error instanceof Error ? error.message : 'Could not load your profile.';
+        setProfileState((previous) => {
+          if (previous?.userId === authUser.id && previous.profile) {
+            return { ...previous, error: message };
+          }
+          return { userId: authUser.id, profile: null, error: message };
+        });
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    void loadProfile();
+
+    if (typeof window === 'undefined') return;
+
+    const refresh = () => {
+      void loadProfile();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') refresh();
+    }, 5 * 60 * 1000);
 
     return () => {
       active = false;
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.clearInterval(interval);
     };
-  }, [authUser]);
+  }, [authUser, profileRetry]);
 
   // Restore pending auth action after sign-in (handles page remounts/redirects)
   useEffect(() => {
@@ -819,6 +952,7 @@ export function App() {
     let active = true;
     startTransition(() => setInvoiceSaveStatus('saving'));
     const timer = window.setTimeout(() => {
+      invoiceSaveTimerRef.current = null;
       const owner = authUserId;
       const operation = invoiceSaveQueueRef.current.then(async () => {
         if (authUserIdRef.current !== owner) return;
@@ -847,10 +981,12 @@ export function App() {
         }
       );
     }, 450);
+    invoiceSaveTimerRef.current = timer;
 
     return () => {
       active = false;
       window.clearTimeout(timer);
+      invoiceSaveTimerRef.current = null;
       if (invoiceSaveSequenceRef.current === sequence) invoiceSaveSequenceRef.current += 1;
     };
   }, [
@@ -880,6 +1016,7 @@ export function App() {
     let active = true;
     startTransition(() => setRateSaveStatus('saving'));
     const timer = window.setTimeout(() => {
+      rateSaveTimerRef.current = null;
       const owner = authUserId;
       const operation = rateSaveQueueRef.current.then(async () => {
         if (authUserIdRef.current !== owner) return;
@@ -901,10 +1038,12 @@ export function App() {
         }
       );
     }, 450);
+    rateSaveTimerRef.current = timer;
 
     return () => {
       active = false;
       window.clearTimeout(timer);
+      rateSaveTimerRef.current = null;
       if (rateSaveSequenceRef.current === sequence) rateSaveSequenceRef.current += 1;
     };
   }, [authUserId, rateInputs, rateInputsDirty, rateSaveRetry, workspaceOwnerId, workspaceStatus]);
@@ -1212,9 +1351,11 @@ export function App() {
     const existing = drafts.find((draft) => draft.id === draftId);
     if (!existing) return;
 
-    const amountPaid = status === 'paid'
-      ? existing.netPayable
-      : Math.min(existing.netPayable, Math.max(0, requestedAmountPaid ?? existing.amountPaid));
+    const amountPaid = resolveAmountPaid(
+      status === 'paid' ? existing.netPayable : requestedAmountPaid ?? existing.amountPaid,
+      existing.advanceReceived ?? 0,
+      existing.netPayable,
+    );
     const nextStatus = status === 'partial' && amountPaid === 0 ? 'sent' : status;
     const paidAt = amountPaid >= existing.netPayable && existing.netPayable > 0
       ? existing.paidAt || todayIsoDate()
@@ -1749,6 +1890,23 @@ export function App() {
         </div>
       )}
 
+      {authUserId && !profileLoading && profileError && (
+        <div role="alert" className="no-print border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3">
+            <p>
+              {profileError} Your workspace remains available; retry to reload your account plan.
+            </p>
+            <button
+              type="button"
+              onClick={() => setProfileRetry((attempt) => attempt + 1)}
+              className="shrink-0 rounded-full border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100"
+            >
+              Retry profile
+            </button>
+          </div>
+        </div>
+      )}
+
       <main className="flex-1">
         <Suspense fallback={<RouteFallback />}>
         {route === '/' && (
@@ -1869,6 +2027,7 @@ export function App() {
         successMessage={authSuccessMessage}
         configurationError={supabaseConfigurationError}
         pendingAuthAction={pendingAuthAction}
+        onResendConfirmation={handleResendConfirmation}
       />
       {proFeatureNotice && (
         <ProFeatureModal
@@ -1893,7 +2052,7 @@ export function App() {
               setUpgradeModalOpen(false);
               setUpgradeError(null);
               notify(
-                'Upgrade request submitted. Pro activates within 2–4 hours after verification.',
+                'Upgrade request submitted. Pro activates after we verify your payment.',
                 'success'
               );
             }, 1500);

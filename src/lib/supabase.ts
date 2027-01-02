@@ -50,29 +50,16 @@ export function getSupabaseClient(): SupabaseClient | null {
   return supabaseClient;
 }
 
-export async function fetchUserProfile(userId: string): Promise<UserProfile> {
-  const client = getSupabaseClient();
-  if (!client) {
-    throw new Error(getSupabaseConfigurationError() ?? 'Supabase is unavailable.');
-  }
+export type UserProfileLoadErrorCode = 'transient' | 'invalid' | 'missing' | 'provisioning';
 
-  const { data, error } = await client
-    .schema('public')
-    .from('profiles')
-    .select('id,email,plan,plan_status,valid_until')
-    .eq('id', userId)
-    .maybeSingle();
+export type UserProfileLoadResult =
+  | { status: 'loaded'; profile: UserProfile }
+  | { status: 'error'; message: string; code: UserProfileLoadErrorCode };
 
-  if (error) {
-    throw new Error(`Could not load your profile: ${error.message}`);
-  }
-  if (data === null) {
-    throw new Error('No public.profiles row was found for this account.');
-  }
-  if (typeof data !== 'object') {
+function parseProfileRow(data: unknown, userId: string): UserProfile {
+  if (!data || typeof data !== 'object') {
     throw new Error('The profile row has an invalid format.');
   }
-
   const row = data as Record<string, unknown>;
   if (
     typeof row.id !== 'string'
@@ -92,6 +79,135 @@ export async function fetchUserProfile(userId: string): Promise<UserProfile> {
     plan: row.plan,
     plan_status: row.plan_status,
     valid_until: (row.valid_until as string | null) ?? null,
+  };
+}
+
+export async function fetchUserProfile(userId: string): Promise<UserProfile> {
+  const client = getSupabaseClient();
+  if (!client) {
+    throw new Error(getSupabaseConfigurationError() ?? 'Supabase is unavailable.');
+  }
+
+  const { data, error } = await client
+    .schema('public')
+    .from('profiles')
+    .select('id,email,plan,plan_status,valid_until')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Could not load your profile: ${error.message}`);
+  }
+  if (data === null) {
+    throw new Error('No public.profiles row was found for this account.');
+  }
+
+  return parseProfileRow(data, userId);
+}
+
+export async function loadUserProfile(userId: string, email: string | null): Promise<UserProfileLoadResult> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return {
+      status: 'error',
+      message: getSupabaseConfigurationError() ?? 'Supabase authentication is unavailable.',
+      code: 'transient',
+    };
+  }
+
+  const readProfile = async (): Promise<UserProfileLoadResult> => {
+    const { data, error } = await client
+      .schema('public')
+      .from('profiles')
+      .select('id,email,plan,plan_status,valid_until')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (error) {
+      return {
+        status: 'error',
+        message: `Could not load your profile: ${error.message}`,
+        code: 'transient',
+      };
+    }
+    if (data === null) {
+      return {
+        status: 'error',
+        message: 'No public.profiles row was found for this account.',
+        code: 'missing',
+      };
+    }
+
+    try {
+      return { status: 'loaded', profile: parseProfileRow(data, userId) };
+    } catch (error) {
+      return {
+        status: 'error',
+        message: error instanceof Error ? error.message : 'The profile row has an invalid format.',
+        code: 'invalid',
+      };
+    }
+  };
+
+  const initial = await readProfile();
+  if (initial.status === 'loaded' || initial.code === 'transient' || initial.code === 'invalid') {
+    return initial;
+  }
+
+  const safeEmail = typeof email === 'string' ? email.trim() : '';
+  if (!safeEmail) {
+    return {
+      status: 'error',
+      message: 'Profile provisioning is required. Your account email is unavailable; contact support to restore access. Your workspace was not changed.',
+      code: 'provisioning',
+    };
+  }
+
+  const inserted = await client
+    .schema('public')
+    .from('profiles')
+    .insert({
+      id: userId,
+      email: safeEmail,
+      plan: 'free',
+      plan_status: 'incomplete',
+      valid_until: null,
+    })
+    .select('id,email,plan,plan_status,valid_until')
+    .maybeSingle();
+
+  if (inserted.error) {
+    const retry = await readProfile();
+    if (retry.status === 'loaded' || retry.code === 'transient' || retry.code === 'invalid') {
+      return retry;
+    }
+    return {
+      status: 'error',
+      message: `Profile provisioning is required. ${inserted.error.message} Contact support if this persists.`,
+      code: 'provisioning',
+    };
+  }
+
+  if (inserted.data) {
+    try {
+      return { status: 'loaded', profile: parseProfileRow(inserted.data, userId) };
+    } catch (error) {
+      return {
+        status: 'error',
+        message: error instanceof Error ? error.message : 'The profile row has an invalid format.',
+        code: 'invalid',
+      };
+    }
+  }
+
+  const retry = await readProfile();
+  if (retry.status === 'loaded' || retry.code === 'transient' || retry.code === 'invalid') {
+    return retry;
+  }
+  return {
+    status: 'error',
+    message: 'Profile provisioning is required. Contact support if this persists.',
+    code: 'provisioning',
   };
 }
 

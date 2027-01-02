@@ -74,7 +74,7 @@ export function Footer({ onNavigate }: FooterProps) {
               </li>
               <li>
                 <button type="button" onClick={() => onNavigate('/pricing')} className="hover:text-[#0B3B2E] cursor-pointer">
-                  Unlimited invoices and leads
+                  Unlimited invoices
                 </button>
               </li>
               <li>

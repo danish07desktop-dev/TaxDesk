@@ -50,7 +50,7 @@ A matching migration is present in the working tree at:
 
 If your deployment uses migration files, ensure this migration is included and applied by your process. If you use `schema.sql`, ensure the trigger/backfill is included. This repository does not apply migrations automatically.
 
-Without the trigger/backfill, signup can succeed but `fetchUserProfile()` will throw “No public.profiles row was found for this account,” and the workspace cannot load. Confirm the provisioning trigger/backfill exists in production before launch.
+Without the trigger/backfill, signup can succeed but the app cannot load an existing profile. The app now attempts a safe recovery insert of a free/incomplete profile only when the row is genuinely missing, using the signed-in user's own ID and RLS-protected insert policy. If the row exists but cannot be read, or provisioning is blocked by RLS/permissions, the app shows a retry/provisioning error and keeps you signed in. It never grants Pro, Business, or an active entitlement, and it never modifies protected profile fields. Confirm the provisioning trigger/backfill and the recovery path in production before launch.
 
 ## Plan entitlements
 
@@ -63,13 +63,13 @@ Without the trigger/backfill, signup can succeed but `fetchUserProfile()` will t
 
 `usePlan` exposes `isProActive`. The `isPro` value is the same as `isProActive`. A development-only local override can force Pro when no account profile exists and `VITE_DEV_PLAN=pro` is set, but that override is disabled outside development.
 
-Entitlements are not changed client-side. Manual UPI verification remains the activation path for paid plans.
+Profile entitlement writes are protected by RLS and revoked column privileges. The client cannot grant Pro/Business or modify `plan`, `plan_status`, or `valid_until`; those fields remain server-controlled. Pro gating itself is client-side and is refreshed on window focus, tab visibility, and every 5 minutes. A transient profile revalidation failure keeps the last known profile and shows a warning; a genuinely missing/invalid/provisioning profile fails closed to free. Manual UPI verification remains the activation path for paid plans.
 
 ## Routes
 
 Valid routes include:
 
-- `/`, `/invoices`, `/cashflow`, `/rate-calculator`, `/guides`, `/pricing`, `/leads`
+- `/`, `/invoices`, `/cashflow`, `/rate-calculator`, `/guides`, `/pricing`, `/leads`, `/contact`
 - `/privacy`, `/terms`, `/reset-password`
 
 `/privacy-policy` and `/terms-of-service` are aliases for the privacy and terms pages. `/refund` and `/refund-policy` redirect to `/terms`, including trailing-slash versions. Trailing slashes on valid routes are normalized.
@@ -80,6 +80,29 @@ Valid routes include:
 - Guest edits stay in memory for the current page session. Older browser-saved workspace copies may be offered for import after sign-in; they are not restored automatically.
 - Payment collection uses manual UPI verification. There is no embedded payment gateway or automatic subscription billing in the application.
 
+## Payment accounting rules
+
+Data-source precedence:
+
+- Invoice/draft `amountPaid` is the cumulative total received for that invoice/draft, including advances and recorded payments when the existing sync/manual flow has applied them. It is not a subsequent-payments-only balance.
+- `advanceReceived` is the advance/legacy component. It may overlap with `amountPaid` and is never added to it. When `amountPaid` is zero, the advance is the only received evidence.
+- Cashflow payment-ledger rows are independent evidence of payments. When reconciling an invoice, use the greatest of invoice total received, ledger sum, and legacy advance; do not sum them. A ledger row already represented in invoice fields must not be counted twice.
+- Primary invoice storage and draft storage use the same invoice/draft payment fields. Loading or clearing does not rewrite payment records.
+
+Formula:
+
+- Net Payable = Invoice Total - Applicable TDS.
+- Total Received = `max(0, amountPaid, advanceReceived)` for an invoice or draft.
+- Total Received with ledger evidence = `max(0, amountPaid, advanceReceived, ledger sum)`.
+- Remaining Balance = `max(0, Net Payable - Total Received)`.
+- Status: paid when Total Received >= Net Payable and Net Payable is valid; partial when 0 < Total Received < Net Payable; overdue when past due and Remaining Balance > 0; otherwise sent/draft. A stale `paid` flag with insufficient received evidence is not trusted.
+- Cashflow received = `max(invoice total received, ledger sum for that invoice, legacy advance)`; remaining = `max(0, billed - received)`.
+- Manual amount edits clamp the stored `amountPaid` to the invoice net and floor it at the advance (capped at net), so an edit cannot lower total received below a genuine advance. These edits do not create ledger rows.
+
+Shared helpers in `src/utils/paymentBalance.ts` and `src/utils/taxCalculations.ts` are used by InvoicePreview, Invoice Studio, Cashflow, reminders, invoice summaries, and CA reports. Historical payment records and legacy backfill behavior are preserved.
+
+Known ambiguity: if a legacy record stored `amountPaid` as subsequent payments only and also stored a separate genuine `advanceReceived`, the data model has no flag to distinguish that from a cumulative total. In that case `max()` cannot add the advance and would undercount. That specific historical interpretation requires owner review or a data-flag migration; it is not guessed here.
+
 ## Deployment
 
 - Build command: `npm run build`; output directory: `dist`.
@@ -87,10 +110,12 @@ Valid routes include:
 - Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the deployment environment. Redeploy after changing them.
 - Ensure Supabase redirect URLs include the production `/reset-password` route and app origin.
 - Confirm the profile provisioning trigger/backfill and all RLS policies exist in the production Supabase project.
-- After deployment, verify `/privacy`, `/terms`, `/refund-policy`, `/refund`, and trailing-slash versions of valid routes.
+- After deployment, verify `/privacy`, `/terms`, `/contact`, `/refund-policy`, `/refund`, and trailing-slash versions of valid routes.
 
 ## Verification
 
 - `npm run lint`
 - `npm run build`
+- `npm run test` (16 Node built-in test cases covering advance-only, advance + subsequent, multiple ledger payments, cumulative `amountPaid`, ledger duplicates, legacy advance, paid/partial, TDS, overdue, zero-value, draft, manual edits, negative values, and all supported currencies)
 - TypeScript typecheck through the build (`tsc -b`) or `tsc -b --noEmit`
+- Manual UI/runtime checks (not performed here): advance-only invoice (balance = net - advance, partial); full payment by `amountPaid` (zero balance, paid); `amountPaid` plus `advanceReceived` not double-counted (received = greater of the two, not the sum); TDS-applied net with advance/partial payment; legacy invoice with advance only; multiple Cashflow ledger rows where ledger sum, invoice amount, and legacy advance disagree (received = greatest, not summed); draft load/clear leaves payment fields unchanged and manual paid/partial edits use total received; failed payment or invoice sync does not silently alter historical amounts.

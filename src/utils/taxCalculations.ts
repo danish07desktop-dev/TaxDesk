@@ -8,6 +8,7 @@ import type {
   TaxSlabBreakdown,
 } from '../types/invoice';
 import { round2, safeNumber } from './formatters';
+import { getTotalReceived } from './paymentBalance';
 
 export function determineTaxMode(invoice: InvoiceData): TaxMode {
   if (invoice.client.country === 'Outside India') {
@@ -106,7 +107,8 @@ export function calculateInvoiceTotals(invoice: InvoiceData): InvoiceTotals {
   // Per CBDT Circular No. 23/2017, TDS is computed on taxable value excluding GST
   const tdsAmount = invoice.tds.enabled ? round2((subtotal * tdsRate) / 100) : 0;
   const netPayable = round2(Math.max(0, invoiceTotal - tdsAmount));
-  const balanceDue = round2(Math.max(0, netPayable - Math.max(0, safeNumber(invoice.advanceReceived, 0))));
+  const totalReceived = getTotalReceived(invoice);
+  const balanceDue = round2(Math.max(0, netPayable - totalReceived));
 
   const slabBreakdown = Array.from(slabMap.values()).sort((a, b) => a.rate - b.rate);
 

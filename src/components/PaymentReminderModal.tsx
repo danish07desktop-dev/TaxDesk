@@ -10,6 +10,7 @@ import {
   type PaymentReminderTemplate,
 } from '../utils/paymentReminders';
 import { formatCurrency } from '../utils/formatters';
+import { getRemainingBalance } from '../utils/paymentBalance';
 
 interface PaymentReminderModalProps {
   entry: SavedDraftSummary;
@@ -42,7 +43,7 @@ export function PaymentReminderModal({
     () => buildEmailReminderUrl(entry, message),
     [entry, message],
   );
-  const balanceDue = Math.max(0, entry.netPayable - entry.amountPaid);
+  const balanceDue = getRemainingBalance(entry.netPayable, entry);
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;

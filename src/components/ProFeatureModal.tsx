@@ -43,7 +43,7 @@ export function ProFeatureModal({ feature, onClose, onViewPlans }: ProFeatureMod
           </button>
         </div>
         <p className="mt-4 text-sm leading-relaxed text-slate-600">
-          Pro includes watermark removal, unlimited invoices and leads, and email support. Payment is arranged separately via UPI and activated after verification. Review plans to upgrade.
+          Pro includes watermark removal, unlimited invoices, and email support. Payment is arranged separately via UPI and activated after verification. Review plans to upgrade.
         </p>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button

@@ -30,6 +30,7 @@ import {
 import { InvoiceForm } from './InvoiceForm';
 import { InvoicePreview } from './InvoicePreview';
 import { getEffectiveInvoiceStatus, todayIsoDate } from '../utils/invoicePayments';
+import { getRemainingBalance, getTotalReceived, resolveAmountPaid } from '../utils/paymentBalance';
 import { createCaReport, downloadCaReportCsv, summarizeCaReport } from '../utils/caReport';
 import { getRecurringReadiness } from '../utils/recurringInvoices';
 import { PaymentReminderModal } from './PaymentReminderModal';
@@ -78,9 +79,10 @@ function getPaymentTotals(entries: SavedDraftSummary[]) {
   const byCurrency = new Map<CurrencyCode, { billed: number; collected: number; pending: number; overdue: number }>();
   for (const entry of entries) {
     const current = byCurrency.get(entry.currency) ?? { billed: 0, collected: 0, pending: 0, overdue: 0 };
-    const outstanding = Math.max(0, entry.netPayable - entry.amountPaid);
+    const totalReceived = getTotalReceived(entry);
+    const outstanding = getRemainingBalance(entry.netPayable, entry);
     current.billed += entry.netPayable;
-    current.collected += entry.amountPaid;
+    current.collected += totalReceived;
     current.pending += outstanding;
     if (entry.status === 'overdue') current.overdue += outstanding;
     byCurrency.set(entry.currency, current);
@@ -149,6 +151,7 @@ export function InvoiceStudio({
       clientLabel: invoice.client.company || invoice.client.name || 'No client name',
       status: currentStatus,
       amountPaid: invoice.amountPaid,
+      advanceReceived: invoice.advanceReceived,
       dueDate: invoice.dueDate,
       ...(invoice.paidAt ? { paidAt: invoice.paidAt } : {}),
       ...(invoice.lastRemindedAt ? { lastRemindedAt: invoice.lastRemindedAt } : {}),
@@ -243,6 +246,7 @@ export function InvoiceStudio({
       clientLabel: invoice.client.company || invoice.client.name || 'Client',
       status: currentStatus,
       amountPaid: invoice.amountPaid,
+      advanceReceived: invoice.advanceReceived,
       dueDate: invoice.dueDate,
       ...(invoice.paidAt ? { paidAt: invoice.paidAt } : {}),
       ...(invoice.lastRemindedAt ? { lastRemindedAt: invoice.lastRemindedAt } : {}),
@@ -256,8 +260,13 @@ export function InvoiceStudio({
 
   const handleSetStatus = (next: InvoiceStatus) => {
     onChange((prev) => {
-      const amountPaid = next === 'paid' ? totals.netPayable : prev.amountPaid;
-      const fullyPaid = totals.netPayable > 0 && amountPaid >= totals.netPayable;
+      const amountPaid = resolveAmountPaid(
+        next === 'paid' ? totals.netPayable : prev.amountPaid,
+        prev.advanceReceived,
+        totals.netPayable,
+      );
+      const totalReceived = getTotalReceived({ amountPaid, advanceReceived: prev.advanceReceived });
+      const fullyPaid = totals.netPayable > 0 && totalReceived >= totals.netPayable;
       return {
         ...prev,
         status: next,
@@ -272,17 +281,18 @@ export function InvoiceStudio({
 
   const handleAmountPaidChange = (rawAmount: string) => {
     const parsedAmount = Number(rawAmount);
-    const amountPaid = Number.isFinite(parsedAmount)
-      ? Math.min(totals.netPayable, Math.max(0, parsedAmount))
-      : 0;
     onChange((prev) => {
-      const status: InvoiceStatus = amountPaid >= totals.netPayable && totals.netPayable > 0
-        ? 'paid'
-        : amountPaid > 0
-          ? 'partial'
-          : prev.status === 'paid' || prev.status === 'partial'
-            ? 'sent'
-            : prev.status;
+      const amountPaid = resolveAmountPaid(parsedAmount, prev.advanceReceived, totals.netPayable);
+      const totalReceived = getTotalReceived({ amountPaid, advanceReceived: prev.advanceReceived });
+      const status: InvoiceStatus = totals.netPayable > 0
+        ? totalReceived >= totals.netPayable
+          ? 'paid'
+          : totalReceived > 0
+            ? 'partial'
+            : prev.status === 'paid' || prev.status === 'partial'
+              ? 'sent'
+              : prev.status
+        : prev.status;
       return {
         ...prev,
         status,
@@ -294,12 +304,14 @@ export function InvoiceStudio({
   };
 
   const handleRecordDraftPayment = (draft: SavedDraftSummary) => {
-    const amountPaid = Number(draftPaymentInputs[draft.id] ?? draft.amountPaid);
-    if (!Number.isFinite(amountPaid) || amountPaid < 0 || amountPaid > draft.netPayable) return;
-    if (amountPaid === 0 && draft.amountPaid === 0) return;
-    const status: InvoiceStatus = amountPaid >= draft.netPayable && draft.netPayable > 0
+    const requestedAmount = Number(draftPaymentInputs[draft.id] ?? getTotalReceived(draft));
+    if (!Number.isFinite(requestedAmount) || requestedAmount < 0 || requestedAmount > draft.netPayable) return;
+    const amountPaid = resolveAmountPaid(requestedAmount, draft.advanceReceived ?? 0, draft.netPayable);
+    if (amountPaid === 0 && draft.amountPaid === 0 && (draft.advanceReceived ?? 0) === 0) return;
+    const totalReceived = getTotalReceived({ amountPaid, advanceReceived: draft.advanceReceived ?? 0 });
+    const status: InvoiceStatus = draft.netPayable > 0 && totalReceived >= draft.netPayable
       ? 'paid'
-      : amountPaid > 0
+      : totalReceived > 0
         ? 'partial'
         : draft.status === 'draft'
           ? 'draft'
@@ -696,7 +708,7 @@ export function InvoiceStudio({
               aria-describedby="invoice-amount-paid-hint"
             />
             <p id="invoice-amount-paid-hint" className="mt-1 text-xs text-slate-500">
-              Due: {formatCurrency(Math.max(0, totals.netPayable - Math.max(invoice.amountPaid, invoice.advanceReceived)), invoice.meta.currency)}
+              Due: {formatCurrency(getRemainingBalance(totals.netPayable, invoice), invoice.meta.currency)}
             </p>
           </div>
           <button
@@ -912,7 +924,7 @@ export function InvoiceStudio({
                               min="0"
                               max={d.netPayable}
                               step="0.01"
-                              value={draftPaymentInputs[d.id] ?? d.amountPaid}
+                              value={draftPaymentInputs[d.id] ?? getTotalReceived(d)}
                               onChange={(event) => setDraftPaymentInputs((previous) => ({
                                 ...previous,
                                 [d.id]: event.target.value,
@@ -1131,7 +1143,7 @@ export function InvoiceStudio({
                                 )}
                               </div>
                               <div className="mt-1 text-sm text-slate-600">
-                                Due {entry.dueDate || 'date not set'} · Billed <span className="tabular-nums">{formatCurrency(entry.netPayable, entry.currency)}</span> · Collected <span className="tabular-nums">{formatCurrency(entry.amountPaid, entry.currency)}</span> · Pending <span className="tabular-nums">{formatCurrency(Math.max(0, entry.netPayable - Math.max(entry.amountPaid, entry.advanceReceived ?? 0)), entry.currency)}</span>
+                                Due {entry.dueDate || 'date not set'} · Billed <span className="tabular-nums">{formatCurrency(entry.netPayable, entry.currency)}</span> · Collected <span className="tabular-nums">{formatCurrency(getTotalReceived(entry), entry.currency)}</span> · Pending <span className="tabular-nums">{formatCurrency(getRemainingBalance(entry.netPayable, entry), entry.currency)}</span>
                                 {entry.data.recurring.enabled && ` · ${entry.data.recurring.frequency} · Next run ${entry.data.recurring.nextRunDate || 'not set'}`}
                               </div>
                               {entry.reminderCount > 0 && (

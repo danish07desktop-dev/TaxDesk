@@ -6,6 +6,7 @@ import type {
 } from '../types/invoice';
 import { calculateInvoiceTotals } from './taxCalculations';
 import { getEffectiveInvoiceStatus } from './invoicePayments';
+import { getRemainingBalance, getTotalReceived } from './paymentBalance';
 
 export type CaReportStatusFilter = InvoiceStatus | 'all';
 
@@ -49,7 +50,7 @@ export function createCaReport(
   return entries
     .map((entry) => {
       const totals = calculateInvoiceTotals(entry.data);
-      const amountPaid = Math.min(totals.netPayable, Math.max(0, Number(entry.amountPaid) || 0));
+      const amountPaid = Math.min(totals.netPayable, getTotalReceived(entry));
       const status = getEffectiveInvoiceStatus(
         { ...entry.data, status: entry.status, amountPaid, dueDate: entry.dueDate },
         totals.netPayable,
@@ -89,7 +90,7 @@ export function summarizeCaReport(rows: CaReportRow[]): Map<CurrencyCode, CaRepo
     const { data } = row.entry;
     const tds = row.totals.tdsAmount;
     const advanceReceived = Math.max(0, Number(data.advanceReceived) || 0);
-    const balanceDue = Math.max(0, row.totals.netPayable - advanceReceived);
+    const balanceDue = getRemainingBalance(row.totals.netPayable, row.entry);
     summary.subtotal = addMoney(summary.subtotal, row.totals.subtotal);
     summary.cgst = addMoney(summary.cgst, row.totals.totalCgst);
     summary.sgst = addMoney(summary.sgst, row.totals.totalSgst);
@@ -143,7 +144,7 @@ export function buildCaReportCsv(rows: CaReportRow[], filters: CaReportFilters):
     ],
     ...rows.map(({ entry, status, totals, amountPaid }) => {
       const advanceReceived = Math.max(0, Number(entry.data.advanceReceived) || 0);
-      const balanceDue = Math.max(0, totals.netPayable - advanceReceived);
+      const balanceDue = getRemainingBalance(totals.netPayable, entry);
       return [
         entry.invoiceNumber,
         entry.data.meta.invoiceDate,
@@ -164,7 +165,7 @@ export function buildCaReportCsv(rows: CaReportRow[], filters: CaReportFilters):
         totals.netPayable.toFixed(2),
         amountPaid.toFixed(2),
         advanceReceived.toFixed(2),
-        Math.max(0, totals.netPayable - amountPaid).toFixed(2),
+        getRemainingBalance(totals.netPayable, entry).toFixed(2),
         balanceDue.toFixed(2),
       ];
     }),

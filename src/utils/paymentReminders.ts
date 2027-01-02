@@ -1,5 +1,6 @@
 import type { InvoiceStatus, SavedDraftSummary } from '../types/invoice';
 import { formatCurrency } from './formatters';
+import { getRemainingBalance } from './paymentBalance';
 
 export type PaymentReminderTemplate = 'friendly' | 'overdue' | 'partial';
 
@@ -24,7 +25,7 @@ export function buildPaymentReminderMessage(
 ): string {
   const invoice = entry.data;
   const clientName = invoice.client.name.trim() || invoice.client.company.trim() || 'there';
-  const balanceDue = Math.max(0, entry.netPayable - entry.amountPaid);
+  const balanceDue = getRemainingBalance(entry.netPayable, entry);
   const balance = formatCurrency(balanceDue, entry.currency);
   const dueDate = entry.dueDate || invoice.meta.dueDate || 'not specified';
   const invoiceNumber = entry.invoiceNumber || 'your invoice';

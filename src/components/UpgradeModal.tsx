@@ -52,7 +52,7 @@ export function UpgradeModal({
             Pay via UPI &amp; Activate Pro
           </h2>
           <p className="mt-2 text-sm leading-relaxed font-normal text-slate-600">
-            Complete your UPI payment and send us proof to activate Pro manually within 2-4 hours.
+            Complete your UPI payment and send us proof to activate Pro manually.
           </p>
         </div>
 
@@ -116,7 +116,7 @@ export function UpgradeModal({
               <div className="flex items-start gap-2">
                 <Timer className="h-4 w-4 mt-0.5 shrink-0 text-[#0B3B2E]" />
                 <p className="text-sm text-[#0B3B2E]">
-                  Pro activates manually within <strong>2-4 hours</strong> after we verify your payment screenshot.
+                  Pro activates manually after we verify your payment screenshot.
                 </p>
               </div>
             </div>

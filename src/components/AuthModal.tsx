@@ -14,6 +14,7 @@ interface AuthModalProps {
   successMessage: string | null;
   configurationError: string | null;
   pendingAuthAction: PendingAuthAction | null;
+  onResendConfirmation?: (email: string) => Promise<void>;
 }
 
 export function AuthModal({
@@ -26,12 +27,31 @@ export function AuthModal({
   successMessage,
   configurationError,
   pendingAuthAction,
+  onResendConfirmation,
 }: AuthModalProps) {
   const [activeMode, setActiveMode] = useState<AuthMode>(mode ?? 'login');
   const [displayMode, setDisplayMode] = useState<AuthMode | null>(mode);
   const [isClosing, setIsClosing] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [previousMode, setPreviousMode] = useState(mode);
+  const [email, setEmail] = useState('');
+  const [submittedEmail, setSubmittedEmail] = useState('');
+  const [resending, setResending] = useState(false);
+  const [resendError, setResendError] = useState<string | null>(null);
+
+  const handleResend = async () => {
+    const target = submittedEmail.trim() || email.trim();
+    if (!target || resending || !onResendConfirmation) return;
+    setResending(true);
+    setResendError(null);
+    try {
+      await onResendConfirmation(target);
+    } catch (error) {
+      setResendError(error instanceof Error ? error.message : 'Could not resend the confirmation email.');
+    } finally {
+      setResending(false);
+    }
+  };
 
   if (mode !== previousMode) {
     setPreviousMode(mode);
@@ -40,6 +60,8 @@ export function AuthModal({
       setIsClosing(false);
       setActiveMode(mode);
       setValidationError(null);
+      setResendError(null);
+      if (mode !== 'signup') setSubmittedEmail('');
     } else if (displayMode) {
       setIsClosing(true);
     }
@@ -78,6 +100,8 @@ export function AuthModal({
       return;
     }
     setValidationError(null);
+    if (activeMode === 'signup') setSubmittedEmail(email);
+    else setSubmittedEmail('');
     onSubmit(activeMode, email, password);
   };
 
@@ -165,6 +189,9 @@ export function AuthModal({
                 name="email"
                 autoComplete="email"
                 required
+                value={successMessage && activeMode === 'signup' ? submittedEmail : email}
+                readOnly={Boolean(successMessage && activeMode === 'signup')}
+                onChange={(event) => setEmail(event.target.value)}
                 className="td-input"
                 placeholder="you@studio.in"
               />
@@ -208,6 +235,23 @@ export function AuthModal({
             <p role="status" className="rounded-xl border border-[#CFE5DA]/30 bg-[#CFE5DA] px-3.5 py-3 text-sm text-[#0B3B2E]">
               {successMessage}
             </p>
+          )}
+          {activeMode === 'signup' && successMessage && onResendConfirmation && (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => void handleResend()}
+                disabled={resending || !(submittedEmail.trim() || email.trim())}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#0F4C3A]/25 bg-white px-5 py-2.5 text-sm font-semibold text-[#0F4C3A] hover:bg-[#E6F2EC] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {resending ? 'Sending…' : 'Resend confirmation email'}
+              </button>
+              {resendError && (
+                <p role="alert" className="rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-3.5 py-3 text-sm text-[#0B3B2E]">
+                  {resendError}
+                </p>
+              )}
+            </div>
           )}
           {pendingAuthAction && (
             <p role="alert" className="rounded-xl border border-[#0F4C3A]/25 bg-[#E6F2EC] px-3.5 py-3 text-sm text-[#0B3B2E]">
