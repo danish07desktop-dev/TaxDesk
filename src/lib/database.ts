@@ -46,6 +46,7 @@ function mapPayment(value: unknown): PaymentRecord {
     paymentDate: value.payment_date,
     method: value.method as PaymentMethod,
     reference: value.reference,
+    ...(typeof value.idempotency_key === 'string' ? { idempotencyKey: value.idempotency_key } : {}),
   };
 }
 
@@ -105,7 +106,7 @@ function mapBusinessProfile(value: unknown): BusinessProfile {
 export async function listPayments(userId: string): Promise<PaymentRecord[]> {
   const { data, error } = await requireSupabase()
     .from('payments')
-    .select('id,invoice_key,invoice_number,client_label,currency,amount,payment_date,method,reference')
+    .select('id,invoice_key,invoice_number,client_label,currency,amount,payment_date,method,reference,idempotency_key')
     .eq('user_id', userId)
     .order('payment_date', { ascending: false });
   if (error) throw new Error(`Could not load your payments: ${error.message}`);
@@ -137,6 +138,8 @@ export async function createPayment(
     throw new Error('Payments can only be recorded for your saved primary invoice.');
   }
 
+const idempotencyKey = payment.idempotencyKey?.trim() || crypto.randomUUID();
+
   const { data, error } = await requireSupabase()
     .from('payments')
     .insert({
@@ -149,10 +152,26 @@ export async function createPayment(
       payment_date: payment.paymentDate,
       method: payment.method,
       reference: payment.reference,
+      idempotency_key: idempotencyKey,
     })
-    .select('id,invoice_key,invoice_number,client_label,currency,amount,payment_date,method,reference')
+    .select('id,invoice_key,invoice_number,client_label,currency,amount,payment_date,method,reference,idempotency_key')
     .single();
-  if (error) throw new Error(`Could not save the payment: ${error.message}`);
+
+  if (error) {
+    const errorCode = typeof (error as { code?: unknown }).code === 'string'
+      ? (error as { code: string }).code
+      : '';
+    if (errorCode === '23505') {
+      const { data: existing, error: existingError } = await requireSupabase()
+        .from('payments')
+        .select('id,invoice_key,invoice_number,client_label,currency,amount,payment_date,method,reference,idempotency_key')
+        .eq('user_id', userId)
+        .eq('idempotency_key', idempotencyKey)
+        .maybeSingle();
+      if (!existingError && existing) return mapPayment(existing);
+    }
+    throw new Error(`Could not save the payment: ${error.message}`);
+  }
   return mapPayment(data);
 }
 

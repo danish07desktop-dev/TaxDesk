@@ -13,6 +13,7 @@ export interface PaymentRecord {
   paymentDate: string;
   method: PaymentMethod;
   reference: string;
+  idempotencyKey?: string;
 }
 
 export interface ExpenseRecord {

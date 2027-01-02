@@ -246,9 +246,18 @@ export function CashflowWorkspace({
   const [businessTypeDismissed, setBusinessTypeDismissed] = useState(false);
   const [businessTypeError, setBusinessTypeError] = useState<string | null>(null);
   const paymentSubmissionRef = useRef(false);
+  const paymentIdempotencyKeyRef = useRef<string | null>(null);
   const ledgerSectionRef = useRef<HTMLElement | null>(null);
   const paymentsSectionRef = useRef<HTMLElement | null>(null);
   const profileSectionRef = useRef<HTMLFormElement | null>(null);
+
+  useEffect(() => {
+    if (!paymentInvoice) paymentIdempotencyKeyRef.current = null;
+  }, [paymentInvoice]);
+
+  useEffect(() => {
+    paymentIdempotencyKeyRef.current = null;
+  }, [paymentAmount, paymentDate, paymentMethod, paymentReference]);
 
   useEffect(() => {
     if (!userId) return;
@@ -587,6 +596,10 @@ export function CashflowWorkspace({
     }
 
     paymentSubmissionRef.current = true;
+    if (!paymentIdempotencyKeyRef.current) {
+      paymentIdempotencyKeyRef.current = crypto.randomUUID();
+    }
+    const idempotencyKey = paymentIdempotencyKeyRef.current;
     setSaving(true);
     try {
       let latestPayments: PaymentRecord[];
@@ -609,7 +622,8 @@ export function CashflowWorkspace({
       const currentOutstanding = getRemainingBalanceWithLedger(currentTarget.billed, invoice, ledgerTotal);
       if (currentOutstanding <= 0) {
         setPayments(latestPayments);
-        setPaymentInvoice(null);
+      paymentIdempotencyKeyRef.current = null;
+      setPaymentInvoice(null);
         onNotify('This invoice no longer has an outstanding balance.', 'amber');
         return;
       }
@@ -641,6 +655,7 @@ export function CashflowWorkspace({
           paymentDate,
           method: paymentMethod,
           reference: paymentReference.trim(),
+          idempotencyKey,
         });
       } catch (error) {
         onNotify(
