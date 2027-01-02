@@ -560,6 +560,155 @@ input[type="range"].td-slider::-moz-range-thumb {
   }
 }
 
+.hero-obsidian {
+  background-image:
+    radial-gradient(62% 70% at 80% 15%, rgba(15, 76, 58, 0.62) 0%, rgba(15, 76, 58, 0) 68%),
+    radial-gradient(48% 55% at 15% 90%, rgba(15, 76, 58, 0.18) 0%, rgba(15, 76, 58, 0) 65%),
+    radial-gradient(72% 58% at 50% 42%, rgba(207, 229, 218, 0.08) 0%, rgba(207, 229, 218, 0) 72%);
+}
+
+.hero-obsidian::before {
+  content: '';
+  position: absolute;
+  inset: -18%;
+  background: radial-gradient(circle at 68% 24%, rgba(207, 229, 218, 0.16), transparent 58%);
+  animation: heroAmbientGlow 14s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-obsidian::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(207, 229, 218, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(207, 229, 218, 0.055) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(circle at 50% 42%, #000, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-obsidian > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes heroAmbientGlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-1.5%, 1.5%, 0) scale(1.04);
+    opacity: 1;
+  }
+}
+
+.hero-glass-pill {
+  position: relative;
+}
+
+.hero-type-accent {
+  background: linear-gradient(100deg, #cfe5da 0%, #8fe0b8 42%, #cfe5da 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  animation: heroTypeSheen 7s ease-in-out infinite;
+}
+
+@supports not ((background-clip: text) or (-webkit-background-clip: text)) {
+  .hero-type-accent {
+    color: #cfe5da;
+    background: none;
+    -webkit-text-fill-color: #cfe5da;
+    animation: none;
+  }
+}
+
+@keyframes heroTypeSheen {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.hero-copy-emphasis {
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.hero-cta-primary,
+.hero-cta-secondary {
+  transition:
+    transform 180ms var(--td-motion-ease),
+    box-shadow 180ms var(--td-motion-ease),
+    background-color 180ms var(--td-motion-ease),
+    border-color 180ms var(--td-motion-ease);
+}
+
+.hero-cta-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.35);
+}
+
+.hero-cta-secondary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 36px -18px rgba(255, 255, 255, 0.08);
+}
+
+.hero-cta-primary:focus-visible,
+.hero-cta-secondary:focus-visible {
+  outline: 2px solid #cfe5da;
+  outline-offset: 3px;
+}
+
+.hero-card-depth {
+  transform-style: preserve-3d;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 34px 70px -22px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.hero-card-float {
+  animation: heroCardFloat 6.5s ease-in-out infinite;
+}
+
+.hero-floating-badge {
+  position: absolute;
+  z-index: 20;
+  animation: heroBadgeFloat 7s ease-in-out infinite;
+}
+
+.hero-badge-1 { top: -1.5rem; right: 0; animation-delay: 0s; }
+.hero-badge-2 { top: 34%; left: -1rem; animation-delay: -1.6s; }
+.hero-badge-3 { bottom: -1.25rem; right: 0; animation-delay: -3.1s; }
+.hero-badge-4 { bottom: 31%; left: -1rem; animation-delay: -4.4s; }
+
+@keyframes heroBadgeFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(0.35deg);
+  }
+}
+
+@keyframes heroCardFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -579,10 +728,20 @@ input[type="range"].td-slider::-moz-range-thumb {
     transform: none !important;
   }
 
-  .hero-stagger,
+  .hero-obsidian::before,
+  .hero-card-float,
+  .hero-type-accent,
+  .hero-floating-badge {
+    animation: none !important;
+  }
+
+  .hero-card-float,
+  .hero-floating-badge {
+    transform: none !important;
+  }
+
   .hero-shimmer::after {
     animation: none !important;
-    opacity: 1 !important;
     transform: none !important;
   }
 

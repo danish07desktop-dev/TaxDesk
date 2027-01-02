@@ -106,23 +106,24 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
   return (
     <div className="animate-page-enter">
       {/* Layer 0: Rich Obsidian Slate Editorial Hero */}
-      <section className="obsidian-panel relative overflow-hidden text-white">
+      <section className="obsidian-panel hero-obsidian relative overflow-hidden text-white">
         <div className="mx-auto max-w-[1400px] px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Copy Column */}
             <div className="lg:col-span-6 space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1 text-xs font-medium text-[#D6ECE1] hero-stagger hero-stagger-1">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.09] px-3.5 py-1 text-xs font-medium text-[#D6ECE1] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_12px_32px_-18px_rgba(0,0,0,0.45)] hero-glass-pill hero-stagger hero-stagger-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#CFE5DA]" />
                 Built for Indian Freelancers, Studios &amp; Consultants
               </div>
 
-              <h1 className="font-display text-[2.65rem] leading-[1.06] sm:text-5xl lg:text-[3.75rem] font-medium tracking-tight text-[#FFFFFF] hero-stagger hero-stagger-2">
-                Invoicing made simple. No GST or TDS expertise needed.
+              <h1 className="font-display text-[2.65rem] leading-[1.02] sm:text-5xl lg:text-[3.75rem] font-semibold tracking-[-0.04em] text-[#FFFFFF] hero-stagger hero-stagger-2">
+                <span className="block"><span className="hero-type-accent">Invoicing</span> made simple.</span>
+                <span className="block">No <span className="hero-type-accent">GST</span> or <span className="hero-type-accent">TDS</span> expertise needed.</span>
               </h1>
 
               <p className="max-w-xl text-base sm:text-[1.05rem] leading-relaxed text-[#D6ECE1] hero-stagger hero-stagger-3">
-                Create professional invoices, let ZyroBill calculate CGST/SGST vs IGST and TDS automatically, track payments with
-                advance and balance due, and share a clean PDF with your client — or export a CA-ready CSV at year-end.
+                Create professional invoices, let ZyroBill calculate <span className="hero-copy-emphasis">CGST/SGST vs IGST</span> and <span className="hero-copy-emphasis">TDS</span> automatically, track payments with
+                <span className="hero-copy-emphasis"> advance and balance due</span>, and share a clean PDF with your client — or export a <span className="hero-copy-emphasis">CA-ready CSV</span> at year-end.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1 hero-stagger hero-stagger-4">
@@ -130,18 +131,18 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                   type="button"
                   id="hero-open-studio"
                   onClick={() => onNavigate('/invoices')}
-                  className="btn-press inline-flex items-center gap-2 rounded-full bg-[#FFFFFF] px-6 py-3 text-sm font-semibold text-[#0F4C3A] shadow-lg shadow-black/10 hover:bg-white cursor-pointer"
+                  className="btn-press hero-cta-primary group inline-flex items-center gap-2 rounded-full bg-[#FFFFFF] px-6 py-3 text-sm font-semibold text-[#0F4C3A] shadow-lg shadow-black/10 hover:bg-white cursor-pointer"
                 >
                   Create Free Invoice
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </button>
                 <button
                   type="button"
                   id="hero-open-ratelab"
                   onClick={() => onNavigate('/rate-calculator')}
-                  className="btn-press inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/15 cursor-pointer"
+                  className="btn-press hero-cta-secondary group inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/15 cursor-pointer"
                 >
-                  <Calculator className="h-4 w-4 text-[#D6ECE1]" />
+                  <Calculator className="h-4 w-4 text-[#D6ECE1] transition-transform duration-200 group-hover:scale-105" />
                   Try Rate Lab
                 </button>
               </div>
@@ -164,15 +165,33 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
 
             {/* Right Floating Tilted A4 Preview Card */}
             <div className="lg:col-span-6 flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-[440px] hero-stagger hero-stagger-6">
+              <div className="relative w-full max-w-[440px] hero-stagger hero-stagger-6 hero-card-float">
                 {/* Ambient glow behind tilted paper */}
                 <div
-                  className="pointer-events-none absolute -inset-4 rounded-[2rem] opacity-45 blur-2xl"
+                  className="pointer-events-none absolute -inset-4 rounded-[2rem] opacity-30"
                   style={{
                     background:
                       'radial-gradient(circle at 60% 40%, rgba(15, 76, 58, 0.42), rgba(15, 76, 58, 0.1) 60%, transparent 80%)',
                   }}
                 />
+
+                {/* Floating feature badges */}
+                <div className="pointer-events-none absolute -top-6 right-0 hidden items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3 py-1.5 text-[11px] font-medium text-[#D6ECE1] shadow-[0_12px_32px_-18px_rgba(0,0,0,0.55)] lg:flex hero-floating-badge hero-badge-1">
+                  <Calculator className="h-3.5 w-3.5 text-[#D6ECE1]" />
+                  GST Calculated
+                </div>
+                <div className="pointer-events-none absolute left-[-0.75rem] top-[34%] hidden items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3 py-1.5 text-[11px] font-medium text-[#D6ECE1] shadow-[0_12px_32px_-18px_rgba(0,0,0,0.55)] lg:flex hero-floating-badge hero-badge-2">
+                  <CreditCard className="h-3.5 w-3.5 text-[#D6ECE1]" />
+                  Payment Tracked
+                </div>
+                <div className="pointer-events-none absolute bottom-[-1rem] right-0 hidden items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3 py-1.5 text-[11px] font-medium text-[#D6ECE1] shadow-[0_12px_32px_-18px_rgba(0,0,0,0.55)] lg:flex hero-floating-badge hero-badge-3">
+                  <FileCheck2 className="h-3.5 w-3.5 text-[#D6ECE1]" />
+                  A4 PDF Ready
+                </div>
+                <div className="pointer-events-none absolute bottom-[31%] left-[-0.75rem] hidden items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.08] px-3 py-1.5 text-[11px] font-medium text-[#D6ECE1] shadow-[0_12px_32px_-18px_rgba(0,0,0,0.55)] lg:flex hero-floating-badge hero-badge-4">
+                  <Sparkles className="h-3.5 w-3.5 text-[#D6ECE1]" />
+                  TDS Support
+                </div>
 
                 {/* Tilted Floating Paper */}
 <div
@@ -182,7 +201,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                   onKeyDown={(e) => e.key === 'Enter' && onNavigate('/invoices')}
                   onMouseMove={handleCardMove}
                   onMouseLeave={resetCardTilt}
-                  className="relative cursor-pointer rounded-xl bg-white p-6 text-[#13221C] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.12)] transition-transform duration-300 ease-out lg:rotate-[2.2deg] hover:lg:rotate-0 hover:-translate-y-1 hero-preview-card"
+                  className="relative cursor-pointer rounded-xl bg-white p-6 text-[#13221C] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.12)] transition-transform duration-300 ease-out lg:rotate-[2.2deg] hover:lg:rotate-0 hover:-translate-y-1 hero-preview-card hero-card-depth"
                   style={
                     cardTilt.active
                       ? {
