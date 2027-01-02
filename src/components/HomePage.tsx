@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -82,6 +82,26 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
   const previewTaxSum = activePreview.taxLines.reduce((acc, l) => acc + l.amount, 0);
   const previewTotal = activePreview.subtotal + previewTaxSum;
   const previewNet = previewTotal - activePreview.tds;
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [cardTilt, setCardTilt] = useState({ x: 0, y: 0, active: false });
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setPrefersReducedMotion(mediaQuery.matches);
+    update();
+    mediaQuery.addEventListener('change', update);
+    return () => mediaQuery.removeEventListener('change', update);
+  }, []);
+
+  const handleCardMove = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width - 0.5) * 7;
+    const y = ((event.clientY - rect.top) / rect.height - 0.5) * -7;
+    setCardTilt({ x, y, active: true });
+  };
+
+  const resetCardTilt = () => setCardTilt({ x: 0, y: 0, active: false });
 
   return (
     <div className="animate-page-enter">
@@ -91,21 +111,21 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* Left Copy Column */}
             <div className="lg:col-span-6 space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1 text-xs font-medium text-[#D6ECE1]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1 text-xs font-medium text-[#D6ECE1] hero-stagger hero-stagger-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#CFE5DA]" />
                 Built for Indian Freelancers, Studios &amp; Consultants
               </div>
 
-              <h1 className="font-display text-[2.65rem] leading-[1.06] sm:text-5xl lg:text-[3.75rem] font-medium tracking-tight text-[#FFFFFF]">
+              <h1 className="font-display text-[2.65rem] leading-[1.06] sm:text-5xl lg:text-[3.75rem] font-medium tracking-tight text-[#FFFFFF] hero-stagger hero-stagger-2">
                 Invoicing made simple. No GST or TDS expertise needed.
               </h1>
 
-              <p className="max-w-xl text-base sm:text-[1.05rem] leading-relaxed text-[#D6ECE1]">
+              <p className="max-w-xl text-base sm:text-[1.05rem] leading-relaxed text-[#D6ECE1] hero-stagger hero-stagger-3">
                 Create professional invoices, let ZyroBill calculate CGST/SGST vs IGST and TDS automatically, track payments with
                 advance and balance due, and share a clean PDF with your client — or export a CA-ready CSV at year-end.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3 pt-1 hero-stagger hero-stagger-4">
                 <button
                   type="button"
                   id="hero-open-studio"
@@ -126,7 +146,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 text-xs text-[#D6ECE1]">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 text-xs text-[#D6ECE1] hero-stagger hero-stagger-5">
                 <span className="inline-flex items-center gap-1.5">
                   <Lock className="h-3.5 w-3.5 text-[#D6ECE1]" />
                   Guest work stays in this tab
@@ -144,7 +164,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
 
             {/* Right Floating Tilted A4 Preview Card */}
             <div className="lg:col-span-6 flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-[440px]">
+              <div className="relative w-full max-w-[440px] hero-stagger hero-stagger-6">
                 {/* Ambient glow behind tilted paper */}
                 <div
                   className="pointer-events-none absolute -inset-4 rounded-[2rem] opacity-45 blur-2xl"
@@ -155,12 +175,23 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                 />
 
                 {/* Tilted Floating Paper */}
-                <div
+<div
                   onClick={() => onNavigate('/invoices')}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => e.key === 'Enter' && onNavigate('/invoices')}
-                  className="relative cursor-pointer rounded-xl bg-white p-6 text-[#13221C] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.12)] transition-transform duration-500 ease-out lg:rotate-[2.2deg] hover:rotate-0 hover:-translate-y-1"
+                  onMouseMove={handleCardMove}
+                  onMouseLeave={resetCardTilt}
+                  className="relative cursor-pointer rounded-xl bg-white p-6 text-[#13221C] shadow-[0_32px_64px_-16px_rgba(0,0,0,0.55),0_0_0_1px_rgba(255,255,255,0.12)] transition-transform duration-300 ease-out lg:rotate-[2.2deg] hover:lg:rotate-0 hover:-translate-y-1 hero-preview-card"
+                  style={
+                    cardTilt.active
+                      ? {
+                          transform: `perspective(1100px) rotateX(${cardTilt.y}deg) rotateY(${cardTilt.x}deg) translateY(-6px)`,
+                          boxShadow:
+                            '0 40px 80px -20px rgba(0,0,0,0.62), 0 0 0 1px rgba(255,255,255,0.16)',
+                        }
+                      : undefined
+                  }
                 >
                   <div className="flex items-start justify-between border-b-2 border-[#0F4C3A] pb-3.5">
                     <div>
@@ -188,7 +219,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                       </div>
                       <div className="font-semibold text-[#13221C]">NovaStack Pvt Ltd · MH (27)</div>
                     </div>
-                    <span className="rounded-full border border-[#0F4C3A]/20 bg-white px-2 py-0.5 font-body text-[9px] font-semibold text-[#0B3B2E]">
+                    <span className="rounded-full border border-[#0F4C3A]/20 bg-white px-2 py-0.5 font-body text-[9px] font-semibold text-[#0B3B2E] hero-shimmer">
                       IGST 18%
                     </span>
                   </div>
@@ -238,7 +269,7 @@ export function HomePage({ onNavigate, onLaunchWithTaxMode }: HomePageProps) {
                         <span>Less: TDS 194J</span>
                         <span className="font-body">-₹11,500.00</span>
                       </div>
-                      <div className="flex justify-between rounded-md bg-[#0B3B2E] px-2.5 py-1.5 text-white mt-1.5">
+                      <div className="flex justify-between rounded-md bg-[#0B3B2E] px-2.5 py-1.5 text-white mt-1.5 hero-shimmer">
                         <span className="text-[9px] uppercase tracking-wider font-semibold text-[#D6ECE1]">
                           Net Payable
                         </span>
